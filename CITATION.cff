@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite it using these metadata and cite the original datasets separately."
+title: "Shrota: Evidence-driven Computational Musicology and Indian Music Information Retrieval"
+type: software
+authors:
+  - family-names: Kher
+    given-names: Gaurang
+version: 0.15.0
+license: Apache-2.0
+keywords:
+  - music information retrieval
+  - Hindustani classical music
+  - raga recognition
+  - tonic estimation
+  - computational musicology

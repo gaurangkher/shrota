@@ -1,0 +1,14 @@
+name: Research improvement
+description: Propose a musicological or MIR experiment
+body:
+  - type: textarea
+    attributes:
+      label: Research question and hypothesis
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Data provenance, evaluation design, baselines and limitations
+      description: Explain licensing, independence of labels and leakage prevention.
+    validations:
+      required: true

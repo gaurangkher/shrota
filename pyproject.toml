@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shrota-mir"
+version = "0.15.0"
+description = "Evidence-driven computational musicology and Indian music information retrieval"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Gaurang Kher"}]
+keywords = ["music information retrieval", "musicology", "raga", "tonic", "taal", "audio analysis"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Analysis",
+  "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = ["numpy>=1.24,<3"]
+
+[project.optional-dependencies]
+research = ["scipy>=1.11,<2"]
+models = ["demucs==4.0.1", "torchcrepe>=0.0.23,<0.1", "soundfile>=0.12.1,<1"]
+
+[project.scripts]
+shrota = "shrota.__main__:main"
+shrota-annotator = "shrota.annotator:main"
+shrota-indraga = "shrota.indraga:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["shrota"]
+exclude = ["tests*", "examples*"]
+
+[tool.setuptools.package-data]
+shrota = ["ranker.npz", "annotator_web/*.html", "annotator_web/*.js"]

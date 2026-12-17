@@ -1,0 +1,8 @@
+include LICENSE NOTICE README.md CITATION.cff
+include shrota/ranker.npz
+recursive-include shrota/annotator_web *.html *.js
+prune artifacts
+prune datasets
+prune models
+prune benchmarks
+prune .shrota-cache

@@ -1,0 +1,100 @@
+import argparse
+import json
+import sys
+from time import monotonic
+from pathlib import Path
+
+from . import analyze
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Analyze local audio and emit JSON")
+    parser.add_argument("audio", type=Path)
+    parser.add_argument("--sa", type=float, help="Known Sa frequency in Hz")
+    parser.add_argument("-o", "--output", type=Path, help="New JSON file (default stdout)")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--separation", choices=["hpss","demucs","mix"], default="hpss")
+    group.add_argument("--stems", type=Path, help="Directory with vocals.wav and drums.wav")
+    parser.add_argument("--tracker", choices=["auto","periodic","neural","crepe"], default="auto")
+    parser.add_argument("--crepe-model", choices=["full", "tiny"], default="full",
+                        help="CREPE capacity: full (default) or faster tiny model")
+    parser.add_argument("--quiet", action="store_true", help="Suppress Shrota stage and pitch progress")
+    parser.add_argument("--window", type=int, default=30, help="Analysis window in seconds")
+    parser.add_argument("--contour", action="store_true", help="Include frame-level Hz")
+    parser.add_argument("--reassess", action="store_true", help="Interpret a saved JSON contour instead of audio; preserve its time windows")
+    parser.add_argument("--harmony-audio", type=Path, help="Optional matching audio file for harmony during --reassess")
+    parser.add_argument("--cache-dir", type=Path, help="Reuse per-recording extraction measurements from this directory")
+    parser.add_argument("--refresh-cache", action="store_true", help="Force extraction even if a cache entry exists")
+    parser.add_argument("--references", type=Path, help="Independent phrase, singer and tabla reference manifest")
+    parser.add_argument("--vocal-stem", type=Path, help="Aligned isolated vocals for --reassess")
+    parser.add_argument("--drum-stem", type=Path, help="Aligned isolated drums for --reassess")
+    parser.add_argument("--raga-model", type=Path, help="Optional learned melodic sequence model")
+    parser.add_argument("--raga-catalog", type=Path, help="Extend built-in catalogue from sourced JSON profiles")
+    parser.add_argument("--tonic-strategy", choices=["joint","melody"],default="joint",help="Joint multi-source Sa estimation (default), or legacy vocal-only")
+    parser.add_argument("--reestimate-sa", action="store_true",help="Ignore inherited manual Sa during reassessment")
+    parser.add_argument("--tonic-ranker", type=Path, help="Optional supervised Sa ranker")
+    parser.add_argument("--temporal",action="store_true",help="Overlapping temporal raga hypotheses")
+    parser.add_argument("--temporal-window",type=int,default=20)
+    parser.add_argument("--temporal-hop",type=int,default=10)
+    args = parser.parse_args()
+    started = monotonic()
+    def progress(message):
+        if not args.quiet:
+            print(message, file=sys.stderr, flush=True)
+    try:
+        if args.raga_catalog:
+            from .raga_catalog import extend_catalog
+            extend_catalog(args.raga_catalog)
+        if args.output and args.output.exists():
+            raise ValueError(f"Output file already exists: {args.output}")
+        if (args.vocal_stem or args.drum_stem) and not args.reassess:
+            raise ValueError("Use --stems for fresh extraction; individual stems are for --reassess")
+        if args.harmony_audio and not args.reassess:
+            raise ValueError("--harmony-audio is only for --reassess")
+        if args.refresh_cache and not args.cache_dir:
+            raise ValueError("--refresh-cache requires --cache-dir")
+        if args.reassess and args.cache_dir:
+            raise ValueError("--reassess and --cache-dir are alternative workflows")
+        if args.reestimate_sa and (not args.reassess or args.sa is not None):
+            raise ValueError("--reestimate-sa requires --reassess without --sa")
+        if args.reassess:
+            from .reanalysis import reassess_report
+            progress("Reassessing stored contour; skipping source separation and pitch tracking")
+            report = reassess_report(args.audio, args.sa, args.harmony_audio,vocal_stem=args.vocal_stem,drum_stem=args.drum_stem,inherit_manual_sa=not args.reestimate_sa,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker)
+        elif args.cache_dir:
+            from .cache import analyze_cached
+            report = analyze_cached(args.audio,args.sa,cache_dir=args.cache_dir,
+                                    separation=args.separation,stem_dir=args.stems,
+                                    tracker=args.tracker,window_s=args.window,
+                                    crepe_model=args.crepe_model,refresh=args.refresh_cache,
+                                    progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker)
+        else:
+            report = analyze(args.audio, args.sa, separation=args.separation,
+                                  stem_dir=args.stems, tracker=args.tracker,
+                                  window_s=args.window, contour=args.contour or bool(args.references) or bool(args.raga_model) or args.temporal,
+                                  crepe_model=args.crepe_model, progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker)
+        if args.references:
+            from .references import apply_references
+            progress("Matching independent P1 references")
+            apply_references(report,args.references)
+        if args.raga_model:
+            from .raga_model import apply_model
+            progress("Applying learned raga sequence model")
+            apply_model(report,args.raga_model)
+        if args.temporal:
+            from .temporal import attach_temporal
+            attach_temporal(report,args.raga_model,args.temporal_window,args.temporal_hop)
+        data = json.dumps(report, indent=2, allow_nan=False)
+        progress("Writing JSON report")
+        if args.output:
+            with args.output.open("x", encoding="utf8") as file:
+                print(data, file=file)
+        else:
+            print(data)
+        progress(f"Analysis complete in {monotonic()-started:.1f}s")
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

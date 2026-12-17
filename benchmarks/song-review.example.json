@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "description": "Example pending review manifest: replace with an independently reviewed, exact rendition before evaluation.",
+  "songs": [
+    {
+      "id": "example-recording",
+      "title": "Example recording",
+      "domain": "classical",
+      "status": "pending_review",
+      "report": null,
+      "recording_sha256": null,
+      "reviewer": null,
+      "review_method": null,
+      "annotation": {}
+    }
+  ]
+}

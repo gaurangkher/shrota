@@ -1,0 +1,14 @@
+name: Bug report
+description: Report a reproducible software or analysis bug
+body:
+  - type: textarea
+    attributes:
+      label: Reproduction steps
+      description: Include commands, platform, Python version and expected behavior. Do not attach private recordings or credentials.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual behavior and sanitized evidence
+    validations:
+      required: true

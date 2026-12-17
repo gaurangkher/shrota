@@ -1,0 +1,64 @@
+# Python environments and build products
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+.idea/
+.vscode/
+
+# Local secrets / configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Audio, local measurements, and model caches (never commit recordings)
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.aac
+*.ogg
+*.opus
+*.aiff
+*.aif
+*.webm
+*.mp4
+.shrota-cache/
+/artifacts/*
+!/artifacts/README.md
+/analysis*.json
+/song_analysis*.json
+/madari-v*.json
+/demo.json
+/rerun.json
+
+# Third-party datasets, generated models and private annotation material
+/datasets/*
+!/datasets/README.md
+/models/*
+!/models/README.md
+/benchmarks/*
+!/benchmarks/README.md
+!/benchmarks/song-review.example.json
+
+# All root JSON is treated as local output; use a reviewed subdirectory for fixtures.
+/*.json
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.npy
+*.npz
+!/shrota/ranker.npz

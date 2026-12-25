@@ -29,6 +29,13 @@ def main():
     parser.add_argument("--vocal-stem", type=Path, help="Aligned isolated vocals for --reassess")
     parser.add_argument("--drum-stem", type=Path, help="Aligned isolated drums for --reassess")
     parser.add_argument("--raga-model", type=Path, help="Optional learned melodic sequence model")
+    parser.add_argument("--phrase-model", type=Path, help="Optional local research-only learned Saraga phrase model")
+    parser.add_argument("--phrase-pipeline", type=Path, help="Optional local Saraga V17.1–3 phrase pipeline")
+    parser.add_argument("--percussion-v19", action="store_true", help="Measure continuous 6-band percussion and exploratory cycles (V19.1)")
+    parser.add_argument("--advanced", action="store_true", help="Enable V17.4–V18.1 framework, tonic, open-raga and rhythmic evidence")
+    parser.add_argument("--framework", choices=["auto","indian_classical","harmonic","fusion"], default="auto")
+    parser.add_argument("--open-raga-model", type=Path, help="Optional HMD open-raga prototype and selection gate")
+    parser.add_argument("--rhythm-model", type=Path, help="Optional research-only Saraga pitch rhythm model")
     parser.add_argument("--raga-catalog", type=Path, help="Extend built-in catalogue from sourced JSON profiles")
     parser.add_argument("--tonic-strategy", choices=["joint","melody"],default="joint",help="Joint multi-source Sa estimation (default), or legacy vocal-only")
     parser.add_argument("--reestimate-sa", action="store_true",help="Ignore inherited manual Sa during reassessment")
@@ -60,19 +67,19 @@ def main():
         if args.reassess:
             from .reanalysis import reassess_report
             progress("Reassessing stored contour; skipping source separation and pitch tracking")
-            report = reassess_report(args.audio, args.sa, args.harmony_audio,vocal_stem=args.vocal_stem,drum_stem=args.drum_stem,inherit_manual_sa=not args.reestimate_sa,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker)
+            report = reassess_report(args.audio, args.sa, args.harmony_audio,vocal_stem=args.vocal_stem,drum_stem=args.drum_stem,inherit_manual_sa=not args.reestimate_sa,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker,percussion_v19=args.percussion_v19)
         elif args.cache_dir:
             from .cache import analyze_cached
             report = analyze_cached(args.audio,args.sa,cache_dir=args.cache_dir,
                                     separation=args.separation,stem_dir=args.stems,
                                     tracker=args.tracker,window_s=args.window,
                                     crepe_model=args.crepe_model,refresh=args.refresh_cache,
-                                    progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker)
+                                    progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker,percussion_v19=args.percussion_v19)
         else:
             report = analyze(args.audio, args.sa, separation=args.separation,
                                   stem_dir=args.stems, tracker=args.tracker,
-                                  window_s=args.window, contour=args.contour or bool(args.references) or bool(args.raga_model) or args.temporal,
-                                  crepe_model=args.crepe_model, progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker)
+                                  window_s=args.window, contour=args.contour or bool(args.references) or bool(args.raga_model) or bool(args.phrase_model) or bool(args.phrase_pipeline) or args.advanced or bool(args.open_raga_model) or bool(args.rhythm_model) or args.framework!="auto" or args.temporal,
+                                  crepe_model=args.crepe_model, progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker,percussion_v19=args.percussion_v19)
         if args.references:
             from .references import apply_references
             progress("Matching independent P1 references")
@@ -81,9 +88,21 @@ def main():
             from .raga_model import apply_model
             progress("Applying learned raga sequence model")
             apply_model(report,args.raga_model)
+        if args.phrase_model:
+            from .phrase_model import apply_model as apply_phrase_model
+            progress("Applying learned melodic phrase model")
+            apply_phrase_model(report, args.phrase_model)
+        if args.phrase_pipeline:
+            from .phrase_pipeline import apply_model as apply_phrase_pipeline
+            progress("Applying learned phrase boundary, swara and raga context pipeline")
+            apply_phrase_pipeline(report,args.phrase_pipeline)
         if args.temporal:
             from .temporal import attach_temporal
             attach_temporal(report,args.raga_model,args.temporal_window,args.temporal_hop)
+        if args.advanced or args.open_raga_model or args.rhythm_model or args.framework!="auto":
+            from .advanced import apply as apply_advanced
+            progress("Applying advanced musical framework and rhythmic interpretation")
+            apply_advanced(report, framework_mode=args.framework, open_raga_model=args.open_raga_model, rhythm_model=args.rhythm_model)
         data = json.dumps(report, indent=2, allow_nan=False)
         progress("Writing JSON report")
         if args.output:

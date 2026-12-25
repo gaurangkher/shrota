@@ -20,7 +20,7 @@ from .raga_grammar import attach_grammar, grammar_timeline
 from .tonic import interpret_tonic
 
 
-def reassess_report(path, sa_hz=None, harmony_audio=None, *, inherit_manual_sa=True, vocal_stem=None, drum_stem=None, tonic_strategy="joint", tonic_model=None, tonic_ranker=None):
+def reassess_report(path, sa_hz=None, harmony_audio=None, *, inherit_manual_sa=True, vocal_stem=None, drum_stem=None, tonic_strategy="joint", tonic_model=None, tonic_ranker=None, percussion_v19=False):
     source = json.loads(Path(path).read_text())
     try:
         contour = source["melody"]["contour"]
@@ -41,6 +41,7 @@ def reassess_report(path, sa_hz=None, harmony_audio=None, *, inherit_manual_sa=T
     out["schema_version"] = 8
     out.pop("reference_bank",None)
     out.pop("temporal_raga",None)
+    out.pop("advanced_analysis",None)
     r = interpret_pulse(out["rhythm"])
     if harmony_audio:
         recorded_hash = source.get("source_sha256")
@@ -91,6 +92,17 @@ def reassess_report(path, sa_hz=None, harmony_audio=None, *, inherit_manual_sa=T
     lead,drums=aligned(vocal_stem),aligned(drum_stem)
     if drums is not None:
         out["percussion"]=percussion_evidence(band_onsets(drums),r,"user_supplied_drums_stem")
+    if percussion_v19:
+        from .percussion_v19 import analyze_signal
+        if drums is not None:
+            out["percussion_v19"]=analyze_signal(drums,"user_supplied_drums")
+            out["percussion_v19"]["stem_sha256"]=sha256_file(drum_stem)
+            out["percussion_v19"]["stem_identity_check"]="duration_only_user_attested_alignment"
+        elif "percussion_v19" not in out:
+            raise ValueError("V19 requires stored continuous evidence or --drum-stem on reassessment")
+    elif drums is not None:
+        # New percussion evidence invalidates an inherited continuous analysis.
+        out.pop("percussion_v19",None)
     audio_evidence(out,lead,drums,hz)
     out["reassessment"] = dict(source_report=Path(path).name,
         source_schema=source.get("schema_version"),

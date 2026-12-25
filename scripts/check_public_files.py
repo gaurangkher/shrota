@@ -8,7 +8,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     proc = subprocess.run(['git','ls-files','--cached','--others','--exclude-standard','-z'],cwd=root,check=True,stdout=subprocess.PIPE)
     paths = sorted(set(proc.stdout.decode().split('\0')) - {''})
-    allowed = {'datasets/README.md','models/README.md','artifacts/README.md','benchmarks/README.md','benchmarks/song-review.example.json'}
+    allowed = {'datasets/README.md','models/README.md','artifacts/README.md','benchmarks/README.md','benchmarks/song-review.example.json','benchmarks/p0-benchmark.example.json'}
     private_dirs = {'datasets','models','artifacts','benchmarks','.shrota-cache','.venv','venv','build','dist'}
     private_suffix = {'.wav','.mp3','.m4a','.flac','.aac','.ogg','.opus','.aiff','.aif','.webm','.mp4','.pem','.key','.npz','.npy','.pt','.pth','.ckpt','.safetensors','.zip'}
     blocked=[]

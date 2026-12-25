@@ -59,7 +59,7 @@ def assess(m, r, duration, separated):
 
 def analyze(path, sa_hz=None, *, separation="hpss", stem_dir=None,
             tracker="auto", window_s=30, contour=False, crepe_model="full", progress=None,
-            tonic_strategy="joint", tonic_model=None, tonic_ranker=None):
+            tonic_strategy="joint", tonic_model=None, tonic_ranker=None, percussion_v19=False):
     if sa_hz is not None and not 50 <= sa_hz <= 1000:
         raise ValueError("Sa must be between 50 and 1000 Hz")
     if tracker not in ("auto", "neural", "periodic", "crepe") or not isinstance(window_s,int) or window_s < 4:
@@ -168,6 +168,12 @@ def analyze(path, sa_hz=None, *, separation="hpss", stem_dir=None,
     attach_grammar(m,hz)
     report["raga_grammar_timeline"]=grammar_timeline(report["sections"])
     audio_evidence(report,lead if separated else None,drums if separated else None,hz)
+    if percussion_v19:
+        from .percussion_v19 import analyze_signal
+        announce("V19.1: measuring continuous percussion onsets and cycles")
+        source = {"demucs":"demucs_drums","stems":"user_supplied_drums",
+                  "hpss":"hpss_percussive_proxy","mix":"mix_proxy"}[separation]
+        report["percussion_v19"] = analyze_signal(drums,source)
     if contour:
         m["contour"] = dict(first_s=.04, hop_s=.01,
                             hz=[round(float(f), 2) if f else None for f in hz])

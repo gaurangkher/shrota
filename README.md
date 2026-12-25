@@ -92,6 +92,22 @@ These are historical, closed-set diagnostic experiments, not an independent exte
 
 See [research and reproduction](docs/research.md) for methods and commands.
 
+### V16 (development)
+
+A unified corpus audit now preserves task-specific label provenance and existing holdout partitions; Saraga feature retrieval/import is implemented without downloading music recordings. The enhanced V2 tonic ranker adds section-level and cadence evidence. On the corrected HMD partition, the joint estimator improved from 70/85 to 71/85 for tonic and from 64/85 to 65/85 for automatic-Sa raga top-1. The original HMD test set is repeatedly used for regression, not a new independent benchmark. See [V16 reproduction](docs/research.md#v16-unified-corpus-and-saraga-feature-integration) for limitations.
+
+### V17 (development)
+
+Local Saraga phrase learning recognizes annotated swara-pattern classes using artist-balanced pitch prototypes and symbolic sequence alignment. The artist-disjoint diagnostic yields 319/645 top-1 (49.5%) among supported patterns, versus 291/645 (45.1%) for histogram prototypes; only 645 of 2,447 eligible intervals are supported across folds. No acceptance gate meets the research target. Use the optional `--phrase-model` or stored-contour replay; no raga conclusions are changed. See [V17 reproduction](docs/research.md#v17--learned-saraga-melodic-phrase-recognition-research-pilot).
+
+### V17.1–V17.3 (development)
+
+The optional `--phrase-pipeline` provides learned boundary proposals, open-vocabulary swara decoding and restricted raga-conditioned sequence context. In artist-disjoint reference-boundary tests, the learned decoder reduces swara error from 62.9% (fixed stable-run baseline) to 54.8%; budget-matched boundary recall is slightly below the gap baseline. Raga context is exploratory, covers only eight multi-artist classes, and never overrides raga conclusions. See [reproduction and limitations](docs/research.md#v171v173--phrase-boundary-open-vocabulary-decoding-and-raga-context).
+
+### V17.4–V18.1 (development)
+
+Opt-in `--advanced` routes musical-framework evidence, separates melodic and harmonic tonal centers, adds a validation-selected HMD open-raga gate, and supplies research-only Saraga pitch rhythm and drum-transient meter hypotheses. The HMD gate accepted 49/85 known test recordings (48 correct) and 6/85 masked pseudo-unknowns; this is not a real external open-set benchmark. The pitch-only rhythm hybrid did not outperform the training tempo/count prior. See [V18 reproduction and limitations](docs/research.md#v174v181--framework-tonal-centers-open-raga-and-rhythmic-hierarchy).
+
 ## ShrotaAnnotator
 
 An independent expert-review interface for local audio. Model predictions and documentary leads are hidden from reviewers. Audio and analysis report fingerprints must match, and labels are exported only through explicit curator selection.
@@ -128,3 +144,14 @@ The test suite uses synthetic fixtures; optional model tests are skipped if depe
 ## Citation and license
 
 Please cite Shrota using [CITATION.cff](CITATION.cff) and separately cite original corpus and model creators. Original source code and the bundled synthetic pitch ranker are licensed under [Apache 2.0](LICENSE). Third-party datasets and weights remain subject to their own access terms. See [NOTICE](NOTICE).
+
+### P0 independent review and percussion-aware data
+See [the P0 benchmark protocol](docs/p0-benchmark.md) for cross-genre blind annotation, curator adjudication, leakage checks, evaluation and rights-gated percussion feature preparation. Diagnostic samples are not training or blind test data.
+
+### V19 / V19.1 percussion cycle discovery
+
+Use `--percussion-v19` for continuous six-band onset measurements and
+percussion-derived pulse and cycle hypotheses, or run
+`python -m shrota.percussion_v19 AUDIO -o REPORT.json` for rhythm-only analysis.
+See [V19 percussion evidence](docs/v19-percussion.md) for sources, cache,
+settings, validation and interpretation limits.

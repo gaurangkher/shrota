@@ -56,6 +56,9 @@ def validate_annotation(ann,duration):
             raise ValueError('Segments must be ordered, nonoverlapping, labeled and within duration')
         segments.append(dict(start_s=a,end_s=b,ragas=r));last=b
     if segments:clean['segments']=segments
+    # Lazy import preserves the original schema while enabling P0 labels.
+    from .benchmark_p0 import validate_extended
+    clean.update(validate_extended(ann,duration))
     return clean
 
 
@@ -74,6 +77,11 @@ class ReviewStore:
     def recording(self,k):
         e=self.songs[k]
         candidates=[p for p in self.audio_dir.iterdir() if p.stem.casefold()==k.casefold() and p.suffix.lower() in AUDIO_EXT and p.is_file() and p.resolve().is_relative_to(self.audio_dir)]
+        if e.get('audio_file'):
+            file=(self.audio_dir/e['audio_file']).resolve()
+            if not file.is_relative_to(self.audio_dir) or file.suffix.lower() not in AUDIO_EXT or not file.is_file():
+                raise ValueError('Invalid or missing local audio_file')
+            candidates=[file]
         if len(candidates)!=1:raise ValueError('Provide exactly one local audio file named '+k+' with its audio extension')
         if not e.get('report'):raise ValueError('Generate and attach a Shrota analysis report before review')
         report=read(self.manifest.parent/e['report'])
@@ -114,6 +122,8 @@ class ReviewStore:
     def export(self,selection,out):
         """Explicit curator selection; unreconciled or abstaining labels never become gold."""
         data=read(self.manifest);out=Path(out).resolve()
+        if data.get('benchmark_protocol')=='p0':
+            raise ValueError('Use shrota.benchmark_p0 export for two-reviewer consensus')
         if not isinstance(selection,dict) or not selection:raise ValueError('Select at least one review explicitly')
         if set(selection)-self.songs.keys():raise ValueError('Unknown song in selection')
         for e in data['songs']:

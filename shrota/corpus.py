@@ -90,27 +90,27 @@ def balanced_split(rows,seed=17,limit=None,allow_missing_validation=False):
                 selected.append(dict(r,split=s))
     return selected
 
-def fetch_range(start,end,work):
+def fetch_range(start,end,work,url=URL,archive_size=SIZE):
     size=end-start+1
     with TemporaryDirectory(dir=work) as temp:
         p=Path(temp)/"part"; h=Path(temp)/"headers"
         subprocess.run(["curl","-fsSL","--retry","2","--max-time","90","--max-filesize",str(size),
-                        "-r",f"{start}-{end}","-D",str(h),URL,"-o",str(p)],check=True)
-        if f"content-range: bytes {start}-{end}/{SIZE}" not in h.read_text().lower() or p.stat().st_size!=size:
+                        "-r",f"{start}-{end}","-D",str(h),url,"-o",str(p)],check=True)
+        if f"content-range: bytes {start}-{end}/{archive_size}" not in h.read_text().lower() or p.stat().st_size!=size:
             raise ValueError("Invalid archive range response")
         return p.read_bytes()
 
 class Archive:
-    def __init__(self,path,work,workers=4):
-        self.remote=path is None;self.work=work;self.workers=workers
+    def __init__(self,path,work,workers=4,*,url=URL,archive_size=SIZE):
+        self.remote=path is None;self.work=work;self.workers=workers;self.url=url;self.archive_size=archive_size
         if self.remote:
             self.path=Path(work)/"archive.zip"
-            tail=fetch_range(SIZE-65536,SIZE-1,work)
+            tail=fetch_range(archive_size-65536,archive_size-1,work,url,archive_size)
             off=tail.rfind(b"PK\x05\x06")
             if off<0:raise ValueError("ZIP directory not found")
             _,_,_,_,_,length,start,_=struct.unpack_from("<4s4H2LH",tail,off)
-            if length>10_000_000 or start+length>SIZE:raise ValueError("Unexpected ZIP index")
-            directory=fetch_range(start,SIZE-1,work)
+            if length>10_000_000 or start+length>archive_size:raise ValueError("Unexpected ZIP index")
+            directory=fetch_range(start,archive_size-1,work,url,archive_size)
             with open(self.path,"wb") as f:f.seek(start);f.write(directory)
         else:self.path=Path(path)
         self.z=zipfile.ZipFile(self.path)
@@ -123,7 +123,7 @@ class Archive:
         def load(name):
             a,b=self.ranges[name]
             if b-a>25_000_000:raise ValueError("Unexpectedly large member range")
-            data=fetch_range(a,b,self.work)
+            data=fetch_range(a,b,self.work,self.url,self.archive_size)
             with open(self.path,"r+b") as f:f.seek(a);f.write(data)
             return name
         with ThreadPoolExecutor(max_workers=self.workers) as pool:

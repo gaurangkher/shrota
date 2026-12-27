@@ -14,7 +14,7 @@ from .provenance import sha256_file
 EXTRACTION_VERSION = 2
 
 
-def cache_identity(path, separation, stem_dir, tracker, crepe_model, window_s):
+def cache_identity(path, separation, stem_dir, tracker, crepe_model, window_s, percussion_v19=False):
     inputs = {"audio_sha256": sha256_file(path)}
     if stem_dir is not None:
         inputs["stems"] = {name: sha256_file(Path(stem_dir)/name)
@@ -33,6 +33,7 @@ def cache_identity(path, separation, stem_dir, tracker, crepe_model, window_s):
                     separation="stems" if stem_dir is not None else separation,
                     tracker=tracker, crepe_model=crepe_model if tracker=="crepe" else None,
                     window_s=window_s, inputs=inputs)
+    if percussion_v19:settings["percussion_v19_version"]="19.1"
     key = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
     return key, settings
 
@@ -40,7 +41,7 @@ def cache_identity(path, separation, stem_dir, tracker, crepe_model, window_s):
 def measurement_snapshot(report):
     """Keep reusable measurements; do not freeze raga/taal interpretation."""
     m = report["melody"]
-    return dict(schema_version=report["schema_version"], file=report["file"],
+    snapshot = dict(schema_version=report["schema_version"], file=report["file"],
                 duration_s=report["duration_s"], source_sha256=report["source_sha256"],
                 analysis_quality=report["analysis_quality"],
                 melody={k:m[k] for k in ("contour","tonic_evidence") if k in m},
@@ -49,14 +50,16 @@ def measurement_snapshot(report):
                 vocalists=report["vocalists"], tabla=report["tabla"],
                 sections=[dict(start_s=s["start_s"],end_s=s["end_s"],rhythm=s["rhythm"])
                           for s in report.get("sections",[])], limitations=report.get("limitations",[]))
+    if "percussion_v19" in report:snapshot["percussion_v19"]=report["percussion_v19"]
+    return snapshot
 
 
 def analyze_cached(path, sa_hz=None, *, cache_dir, separation="hpss", stem_dir=None,
                    tracker="auto", window_s=30, crepe_model="full", refresh=False,
-                   progress=None, tonic_strategy="joint", tonic_model=None, tonic_ranker=None):
+                   progress=None, tonic_strategy="joint", tonic_model=None, tonic_ranker=None, percussion_v19=False):
     if sa_hz is not None and not 50 <= sa_hz <= 1000:
         raise ValueError("Sa must be between 50 and 1000 Hz")
-    key, settings = cache_identity(path,separation,stem_dir,tracker,crepe_model,window_s)
+    key, settings = cache_identity(path,separation,stem_dir,tracker,crepe_model,window_s,percussion_v19)
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     target = cache_dir / (key+".json")
@@ -75,9 +78,9 @@ def analyze_cached(path, sa_hz=None, *, cache_dir, separation="hpss", stem_dir=N
         # Always extract with automatic Sa; manual overrides are interpretation only.
         report = analyze(path, separation=separation,stem_dir=stem_dir,
                          tracker=tracker,window_s=window_s,crepe_model=crepe_model,
-                         contour=True,progress=progress,tonic_strategy=tonic_strategy,tonic_model=tonic_model,tonic_ranker=tonic_ranker)
+                         contour=True,progress=progress,percussion_v19=percussion_v19,tonic_strategy=tonic_strategy,tonic_model=tonic_model,tonic_ranker=tonic_ranker)
         report["source_sha256"] = settings["inputs"]["audio_sha256"]
-        if cache_identity(path,separation,stem_dir,tracker,crepe_model,window_s)[0] != key:
+        if cache_identity(path,separation,stem_dir,tracker,crepe_model,window_s,percussion_v19)[0] != key:
             raise ValueError("Audio or stems changed during extraction; cache not written")
         snapshot = measurement_snapshot(report)
         snapshot["cache_identity"] = settings

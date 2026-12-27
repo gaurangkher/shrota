@@ -62,10 +62,11 @@ def joint_tonic(hz, evidence=None, harmony=None, model_path=None, *, loaded_mode
     has_chroma=bool(chroma and max(chroma.values())>0)
     harmony_weight=(.15 if (harmony or {}).get("source")=="accompaniment_stem" else .06) if has_chroma else 0.
     times=.04+np.arange(len(hz))*.01
-    tonic_p=None;tonic_weight=0.
+    tonic_p=None;tonic_weight=0.;ranker_version=None
     if tonic_ranker:
         from .tonic_model import load,rank
         trained=load(tonic_ranker)
+        ranker_version=trained[0].get("version")
         tonic_p=rank(hz[::2],trained)
         if tonic_p is not None:
             tonic_weight=trained[0]["fusion_weight"]
@@ -114,7 +115,7 @@ def joint_tonic(hz, evidence=None, harmony=None, model_path=None, *, loaded_mode
     result.update(status=status,selected_sa_hz=top["sa_hz"],margin=round(margin,5),
         candidates=rows,source_weights={n:round(w,4) for n,(w,_) in sources.items()},
         independent_stem_sources=[n for n in sources if n in ("bass","accompaniment")],
-        legacy_melody_candidates=tonic_candidates(good),tonic_ranker_used=bool(tonic_p is not None),tonic_ranker_weight=tonic_weight,model_used=bool(loaded),score_weights=dict(tonal=.8,grammar=.15 if loaded else .2,sequence=.05 if loaded else 0.))
+        legacy_melody_candidates=tonic_candidates(good),tonic_ranker_used=bool(tonic_p is not None),tonic_ranker_version=ranker_version,tonic_ranker_weight=tonic_weight,model_used=bool(loaded),score_weights=dict(tonal=.8,grammar=.15 if loaded else .2,sequence=.05 if loaded else 0.))
     return result
 
 def interpret_tonic(hz, sa_hz=None, *, evidence=None, harmony=None, strategy="joint", model_path=None, tonic_ranker=None):

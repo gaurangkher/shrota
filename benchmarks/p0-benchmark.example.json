@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "benchmark_protocol": "p0",
+  "description": "Example only; replace placeholders with exact local recordings, report fingerprints, and group IDs. Never treat these placeholders as data.",
+  "songs": [
+    {
+      "id": "example-held-out",
+      "title": "Replace with rights-cleared recording",
+      "domain": "hindustani",
+      "group": "replace-with-artist-and-session-group",
+      "split": "blind_test",
+      "development_exposed": false,
+      "status": "pending_review",
+      "audio_file": "replace-with-local-file.wav",
+      "report": "../artifacts/replace-with-analysis.json",
+      "recording_sha256": null,
+      "training_rights": "pending",
+      "annotation": {}
+    }
+  ]
+}

@@ -52,6 +52,7 @@ credentials.json
 /benchmarks/*
 !/benchmarks/README.md
 !/benchmarks/song-review.example.json
+!/benchmarks/p0-benchmark.example.json
 
 # All root JSON is treated as local output; use a reviewed subdirectory for fixtures.
 /*.json

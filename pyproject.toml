@@ -29,6 +29,17 @@ models = ["demucs==4.0.1", "torchcrepe>=0.0.23,<0.1", "soundfile>=0.12.1,<1"]
 shrota = "shrota.__main__:main"
 shrota-annotator = "shrota.annotator:main"
 shrota-indraga = "shrota.indraga:main"
+shrota-corpus = "shrota.corpus_manager:main"
+shrota-saraga = "shrota.saraga:main"
+shrota-saraga-fetch = "shrota.saraga_fetch:main"
+shrota-phrase-train = "shrota.phrase_model:main"
+shrota-phrase-pipeline = "shrota.phrase_pipeline:main"
+shrota-open-raga = "shrota.open_raga:main"
+shrota-rhythm-train = "shrota.rhythm_learning:main"
+shrota-advanced = "shrota.advanced:main"
+shrota-benchmark-p0 = "shrota.benchmark_p0:main"
+shrota-percussion-corpus = "shrota.percussion_corpus:main"
+shrota-percussion-v19 = "shrota.percussion_v19:main"
 
 [tool.setuptools]
 include-package-data = false

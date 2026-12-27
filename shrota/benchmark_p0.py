@@ -217,6 +217,15 @@ def evaluate(path,split="blind_test"):
                     mark(f"v191_{source_class}_cycle_coverage",int(bool(hypotheses)))
                     mark(f"v191_{source_class}_cycle_top1_within_5pct",
                          int(bool(hypotheses) and abs(hypotheses[0]["period_s"]/target-1)<=.05))
+                    joint=report.get("rhythmic_structure",{})
+                    if joint.get("version")=="19.1a":
+                        jw=next((j for j in joint.get("joint_windows",[]) if j["start_s"]==w["start_s"] and j["end_s"]==w["end_s"]),None)
+                        order=jw.get("joint_cycle_ranking",[]) if jw else []
+                        prediction=jw["cycles"][order[0]]["period_s"] if order else None
+                        mark(f"v191a_{source_class}_joint_cycle_coverage",int(prediction is not None))
+                        mark(f"v191a_{source_class}_joint_cycle_top1_within_5pct",
+                             int(prediction is not None and abs(prediction/target-1)<=.05))
+
                 phase_times=[t for w in windows for t in (w.get("phase") or {}).get("candidate_times_s",[])
                              if number(t) and a<=t<b and w["start_s"]<=t<w["end_s"]]
                 hits,n,p=event_counts(s["sam_s"],phase_times,EVENTS["sam_s"])

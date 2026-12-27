@@ -155,3 +155,9 @@ percussion-derived pulse and cycle hypotheses, or run
 `python -m shrota.percussion_v19 AUDIO -o REPORT.json` for rhythm-only analysis.
 See [V19 percussion evidence](docs/v19-percussion.md) for sources, cache,
 settings, validation and interpretation limits.
+
+### V19.1a — joint rhythmic structure and analysis profiles
+Use `--profile research-full` (requires local research models) or `--profile acoustic`
+for multi-resolution pulse tracking, recurrence families, approximate sections,
+parallel melodic/percussion/coarse harmonic evidence and recorded model fingerprints.
+See [V19.1a protocol](docs/v191a-rhythm.md).

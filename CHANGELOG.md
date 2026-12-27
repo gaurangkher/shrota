@@ -1,5 +1,11 @@
 # Changelog
 
+## V19.1a — joint rhythmic structure
+
+- Added direct recurrence ratios, short-window adaptive pulse tracking, candidate-family segmentation and explicit uncertain transition intervals.
+- Added parallel pitch-event and coarse harmony corroboration, opt-in ungated research-only pitch rhythm hypotheses, and P0 joint period metrics.
+- Added explicit acoustic and research-full profiles with model fingerprints and missing-model checks; preserved original V19 evidence and reconciled quality status.
+
 ## V19 / V19.1 — continuous percussion and independent cycles
 
 - Added opt-in six-band continuous onset extraction, rhythm-only CLI, and overlapping percussion-derived pulse/cycle hypotheses with divisor rejection and explicit phase ambiguity.

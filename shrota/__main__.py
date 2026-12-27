@@ -31,6 +31,9 @@ def main():
     parser.add_argument("--raga-model", type=Path, help="Optional learned melodic sequence model")
     parser.add_argument("--phrase-model", type=Path, help="Optional local research-only learned Saraga phrase model")
     parser.add_argument("--phrase-pipeline", type=Path, help="Optional local Saraga V17.1–3 phrase pipeline")
+    parser.add_argument("--rhythm-v191a", action="store_true", help="Joint pulse hierarchy, tempo and recurrence analysis")
+    parser.add_argument("--profile", choices=["acoustic","research-full"], help="Reusable V19.1a settings; research-full uses local research models")
+    parser.add_argument("--models-dir", type=Path, default=Path("models"), help="Directory for research-full model files")
     parser.add_argument("--percussion-v19", action="store_true", help="Measure continuous 6-band percussion and exploratory cycles (V19.1)")
     parser.add_argument("--advanced", action="store_true", help="Enable V17.4–V18.1 framework, tonic, open-raga and rhythmic evidence")
     parser.add_argument("--framework", choices=["auto","indian_classical","harmonic","fusion"], default="auto")
@@ -49,6 +52,8 @@ def main():
         if not args.quiet:
             print(message, file=sys.stderr, flush=True)
     try:
+        from .analysis_profiles import configure, verify_models
+        profile = configure(args)
         if args.raga_catalog:
             from .raga_catalog import extend_catalog
             extend_catalog(args.raga_catalog)
@@ -103,6 +108,14 @@ def main():
             from .advanced import apply as apply_advanced
             progress("Applying advanced musical framework and rhythmic interpretation")
             apply_advanced(report, framework_mode=args.framework, open_raga_model=args.open_raga_model, rhythm_model=args.rhythm_model)
+        if args.rhythm_v191a:
+            from .rhythm_joint import apply as apply_joint
+            progress("V19.1a: reconciling local pulse, recurrence and parallel rhythmic evidence")
+            apply_joint(report,rhythm_model=args.rhythm_model)
+        if args.rhythm_v191a or args.profile:
+            verify_models(args,profile)
+            profile["actual_extraction"] = {k:report.get("analysis_quality",{}).get(k) for k in ("separation","pitch_tracker","crepe_model","isolated_stems")}
+            report["analysis_profile"] = profile
         data = json.dumps(report, indent=2, allow_nan=False)
         progress("Writing JSON report")
         if args.output:

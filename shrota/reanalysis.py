@@ -42,6 +42,8 @@ def reassess_report(path, sa_hz=None, harmony_audio=None, *, inherit_manual_sa=T
     out.pop("reference_bank",None)
     out.pop("temporal_raga",None)
     out.pop("advanced_analysis",None)
+    out.pop("rhythmic_structure",None)
+    out.pop("analysis_profile",None)
     r = interpret_pulse(out["rhythm"])
     if harmony_audio:
         recorded_hash = source.get("source_sha256")

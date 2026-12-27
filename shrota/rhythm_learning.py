@@ -241,11 +241,12 @@ def load(path):
     return m
 
 
-def apply(report,path,route):
+def apply(report,path,route,*,parallel=False):
     result=dict(status="insufficient_evidence",confirmed=False,taal_confirmed=False,sam_confirmed=False,
                 model=Path(path).name if path else None,model_sha256=hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None,
                 research_only=True,source="predominant_pitch_events",windows=[],limitation=LIMITATION)
-    if route=="harmonic":result["status"]="not_preferred_for_harmonic_framework";return result
+    if route=="harmonic" and not parallel:result["status"]="not_preferred_for_harmonic_framework";return result
+    if parallel:result["framework_gating"]="disabled_for_exploratory_parallel_evidence"
     c=report["melody"].get("contour")
     if not c or not path:return result
     model=load(path);h=np.asarray([v or 0. for v in c["hz"]]);t=c["first_s"]+np.arange(len(h))*c["hop_s"]

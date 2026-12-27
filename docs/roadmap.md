@@ -60,3 +60,7 @@ Prioritize reproducible measurements and independent annotation over claims of s
 
 - Implemented continuous multiband percussion onsets and independent acoustic cycle hypotheses ([protocol](v19-percussion.md)).
 - Next: V19.2 supervised sam detection once P0 training rights and independent gold gates are met.
+
+### V19.1a
+
+- Implemented [joint rhythm inference and analysis profiles](v191a-rhythm.md). No verified tempo unit, taal, or phase is selected; next V19.2 requires independent labels.

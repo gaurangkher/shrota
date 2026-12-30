@@ -3,6 +3,7 @@
 ## V25 — joint Sa and raga ranking
 
 - Added an opt-in learned model that ranks Sa and raga together (`--raga-joint-model`, `shrota-raga-joint`). Automatic-Sa raga top-1 on the reused HMD test fold is 76/85, up from 65/85. Existing report fields are unchanged.
+- Added `shrota-open-corpus` and `raga_joint train --extra` for openly licensed recordings. The first 19 extra recordings did not improve the test score, so the V25 model stands.
 
 ## V19.4a–V19.5 — continuous rhythm phase research
 

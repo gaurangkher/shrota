@@ -48,3 +48,20 @@ shrota recording.mp3 --raga-joint-model models/raga-joint-hmd-v25.npz -o report.
 ```
 
 Training takes a few minutes. The test fold is refused for training, and the benchmark rejects any recording or artist seen in training. The result is added as `melody.joint_sa_raga`. Existing Sa, raga and rhythm fields stay as they are, and nothing is marked confirmed. Models stay local, like the other trained weights.
+
+## Extra openly licensed data
+
+`shrota.open_corpus` turns openly licensed audio into pitch features plus a manifest, and `raga_joint train --extra` adds those recordings to training. The importer needs `requirements-models.txt` for CREPE. The trainer refuses an extra recording if its artist is in the test fold, its raga is unknown, or its licence or Sa source is missing.
+
+```bash
+python -m shrota.open_corpus examples/rags-around-the-clock.csv \
+  --audio /path/to/downloaded/mp3s -o datasets/rags-around-the-clock
+python -m shrota.raga_joint train datasets/unified/hmd-raga-v16.json \
+  --extra datasets/rags-around-the-clock/manifest.json --model models/raga-joint-new.npz
+```
+
+**Check on a new singer.** [Rāgs Around the Clock](https://doi.org/10.11647/OBP.0313) (CC BY-NC-SA 4.0) has khayal performances by Vijay Rajput, who is not in HMD. Before any retraining, V25 named the raga correctly in all 10 performances that fall in its 30 classes (9 ragas), with pitch from CREPE tiny on the full mix. This is one singer, so it does not establish 90% accuracy.
+
+**Retraining.** Adding those 10 performances and the 9 Saraga recordings that HMD lacks did not help. The HMD test fold gave 75/85, against 76/85 without them. Development cross-validation was also flat (391/430 against 390/430). The extra set has one Bihag, one Desh and no Khamaj recording. V25 without extra data remains the recommended model. This was the third V25-family score on that fold.
+
+Sa for Rāgs Around the Clock is a model estimate (147.3 Hz) that agrees across tracks and with the tanpura, not a hand-made label. Models trained on it or on Saraga carry the non-commercial, share-alike terms.

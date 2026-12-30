@@ -1,5 +1,9 @@
 # Changelog
 
+## V25 — joint Sa and raga ranking
+
+- Added an opt-in learned model that ranks Sa and raga together (`--raga-joint-model`, `shrota-raga-joint`). Automatic-Sa raga top-1 on the reused HMD test fold is 76/85, up from 65/85. Existing report fields are unchanged.
+
 ## V19.4a–V19.5 — continuous rhythm phase research
 
 - Added sparse recording-wide Viterbi tracking with fixed and adaptive log-period states, a training-only duration prior, observed peak anchors, skipped-cycle abstention and background restarts.

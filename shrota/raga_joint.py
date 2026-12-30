@@ -1,0 +1,313 @@
+"""Learned joint Sa and raga ranking from one pitch contour.
+
+Every (Sa, raga) pair is a class in a single softmax. A wrong Sa competes with
+the right one during training, so the raga evidence helps to choose the Sa.
+Input features are rotated for each of the 12 candidate Sa pitch classes.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+
+from .raga_model import DIM as SEQ_DIM, HOP, recording_features, resample
+from .tonic import cents_distance
+from .tonic_model import DIM_V2, features_v2
+
+VERSION = 1
+LAGS = (5, 15, 35)  # 0.1, 0.3 and 0.7 s at the 20 ms clock
+BINS = 60           # 20-cent bins in one octave
+REGISTER_DIM = 60
+MELODY_DIM = len(LAGS)*(BINS//2)**2 + SEQ_DIM
+TONIC_DIM = DIM_V2 + REGISTER_DIM
+COMPONENTS = 400
+EXCERPTS = 3        # each training recording also contributes its thirds
+# Selected with artist-disjoint cross-validation on HMD train + validation.
+MELODY_PENALTY = 1e-4
+TONIC_PENALTY = 1e-2
+LIMITATION = ("Closed set of trained ragas and predominant pitch from classical vocal recordings. "
+              "Scores are uncalibrated and never confirm a raga or Sa.")
+
+
+def _unit(x):
+    return x/np.maximum(np.linalg.norm(x), 1e-9)
+
+
+def _smooth(x):
+    """Circular Gaussian smoothing with a one-bin standard deviation."""
+    offsets = np.arange(-4, 5)
+    kernel = np.exp(-.5*offsets**2)
+    kernel /= kernel.sum()
+    for axis in (0, 1):
+        x = sum(w*np.roll(x, o, axis) for w, o in zip(kernel, offsets))
+    return x
+
+
+def _register(pitch, tonic):
+    """Octave-aware pitch range around the candidate Sa just below the median."""
+    counts = np.bincount(np.clip(np.rint((pitch-24)*5).astype(int), 0, 359), minlength=360)
+    share = counts/counts.sum()
+    median = (np.cumsum(share) >= .5).argmax()/5+24
+    sa = tonic+12*np.floor((median-tonic)/12)
+    start = int((sa-36)*5)-2
+    window = np.pad(share, (120, 240))[start+120:start+360].reshape(48, 5).sum(1)
+    octave = np.zeros(12)
+    octave[int((sa-36)//2) % 12] = .3
+    return np.concatenate([np.sqrt(window), octave])
+
+
+def features(hz):
+    """Melody and tonic features for 12 candidate Sa on the 20 ms pitch clock."""
+    hz = np.asarray(hz, dtype=float)
+    tonal = features_v2(hz)  # validates the contour
+    voiced = hz > 0
+    if tonal is None or np.count_nonzero(voiced[:-LAGS[-1]] & voiced[LAGS[-1]:]) < 50:
+        return None
+    midi = np.zeros(len(hz))
+    midi[voiced] = 69+12*np.log2(hz[voiced]/440)
+    tuning = float(np.angle(np.mean(np.exp(2j*np.pi*midi[voiced])))/(2*np.pi))
+    pitch = midi-tuning
+    bins = np.rint(pitch*BINS/12).astype(int) % BINS
+    surfaces = []
+    for lag in LAGS:
+        both = voiced[:-lag] & voiced[lag:]
+        joint = np.bincount(bins[:-lag][both]*BINS+bins[lag:][both], minlength=BINS**2).reshape(BINS, BINS)
+        surfaces.append(np.sqrt(_smooth(joint/joint.sum())))
+    times = np.arange(len(hz))*HOP
+    melody, tonic, frequencies = [], [], []
+    for pc in range(12):
+        sa = float(110*2**(((pc-9+tuning) % 12)/12))
+        sequence, _ = recording_features(times, hz, sa)
+        if sequence is None:
+            return None
+        shift = pc*BINS//12
+        rolled = [_unit(np.roll(s, (-shift, -shift), (0, 1))[::2, ::2].ravel()) for s in surfaces]
+        melody.append(np.concatenate([np.concatenate(rolled)/np.sqrt(len(LAGS)), _unit(sequence)])/np.sqrt(2))
+        tonic.append(np.concatenate([tonal[pc], _register(pitch[voiced], pc)]))
+        frequencies.append(sa)
+    return np.array(melody), np.array(tonic), np.array(frequencies)
+
+
+def _objective(p, x, t, sa, raga, classes):
+    n, _, d = x.shape
+    w = p[:d*classes].reshape(d, classes)
+    u = p[d*classes:d*classes+t.shape[2]]
+    s = (x@w+(t@u)[:, :, None]+p[d*classes+t.shape[2]:]).reshape(n, -1)
+    s -= s.max(1, keepdims=True)
+    q = np.exp(s)
+    q /= q.sum(1, keepdims=True)
+    target = (np.arange(n), sa*classes+raga)
+    loss = -np.log(np.maximum(q[target], 1e-300)).mean()+.5*MELODY_PENALTY*(w**2).sum()+.5*TONIC_PENALTY*(u**2).sum()
+    q[target] -= 1
+    q = q.reshape(n, 12, classes)/n
+    grad = np.concatenate([(np.einsum("nkd,nkc->dc", x, q, optimize=True)+MELODY_PENALTY*w).ravel(),
+                           np.einsum("nkd,nk->d", t, q.sum(2))+TONIC_PENALTY*u, q.sum((0, 1))])
+    return loss, grad
+
+
+def fit(x, t, sa, raga, classes):
+    """Joint softmax over Sa and raga. Returns weights in the original feature space."""
+    try:
+        from scipy.optimize import minimize
+    except ImportError as exc:
+        raise ValueError("Training needs scipy: pip install -e '.[research]'") from exc
+    n, _, d = x.shape
+    center = x[np.arange(n), sa].mean(0)
+    flat = x.reshape(-1, d)-center
+    # Randomized range finder: an orthonormal basis for the leading directions.
+    projection = np.random.default_rng(0).standard_normal((d, min(COMPONENTS, len(flat), d)))
+    for _ in range(3):
+        projection, _ = np.linalg.qr(flat.T@(flat@projection))
+    z = (x-center)@projection
+    k = z.shape[2]
+    p = minimize(_objective, np.zeros(k*classes+t.shape[2]+classes), args=(z, t, sa, raga, classes),
+                 jac=True, method="L-BFGS-B", options=dict(maxiter=120)).x
+    melody = projection@p[:k*classes].reshape(k, classes)
+    return dict(melody=melody, tonic=p[k*classes:k*classes+t.shape[2]],
+                bias=p[k*classes+t.shape[2]:]-center@melody)
+
+
+def scores(x, t, weights):
+    """Joint probabilities, shape (12 candidate Sa, ragas)."""
+    s = x@weights["melody"]+(t@weights["tonic"])[:, None]+weights["bias"]
+    s = np.exp(s-s.max())
+    return s/s.sum()
+
+
+def load(path):
+    with np.load(path, allow_pickle=False) as data:
+        meta = json.loads(str(data["meta"]))
+        weights = {k: data[k].astype(float) for k in ("melody", "tonic", "bias")}
+    n = len(meta["labels"])
+    if (meta.get("version") != VERSION or weights["melody"].shape != (MELODY_DIM, n)
+            or weights["tonic"].shape != (TONIC_DIM,) or weights["bias"].shape != (n,)
+            or not all(np.isfinite(w).all() for w in weights.values())):
+        raise ValueError("Invalid joint Sa and raga model")
+    return meta, weights
+
+
+def rank(times, hz, loaded):
+    """Rank Sa and raga together. None when there is too little pitch."""
+    found = features(resample(times, hz))
+    if found is None:
+        return None
+    x, t, frequencies = found
+    meta, weights = loaded
+    p = scores(x, t, weights)
+    best = np.argsort(-p, axis=None, kind="stable")[:5]
+    pairs = [dict(sa_hz=round(float(frequencies[i//p.shape[1]]), 3), raga=meta["labels"][i % p.shape[1]],
+                  score=round(float(p.flat[i]), 6)) for i in best]
+    by_raga, by_sa = p.max(0), p.max(1)
+    return dict(sa_hz=pairs[0]["sa_hz"], raga=pairs[0]["raga"], candidates=pairs,
+                ragas=[meta["labels"][i] for i in np.argsort(-by_raga, kind="stable")],
+                sa_ranking_hz=[round(float(frequencies[i]), 3) for i in np.argsort(-by_sa, kind="stable")])
+
+
+def _corpus(manifest):
+    path = Path(manifest)
+    data = json.loads(path.read_text())
+    if not data.get("complete"):
+        raise ValueError("Incomplete corpus")
+    ids, hashes, artists = set(), set(), {}
+    for r in data["recordings"]:
+        if r.get("sa_source", "supplied_reference") != "supplied_reference":
+            raise ValueError("Estimated Sa cannot be used as tonic ground truth")
+        if r["id"] in ids or r["feature_sha256"] in hashes:
+            raise ValueError("Duplicate recording")
+        if r["split"] not in ("train", "validation", "test") or not r["artist"]:
+            raise ValueError("Invalid split or artist")
+        if artists.setdefault(r["artist"], r["split"]) != r["split"]:
+            raise ValueError("Artist leakage")
+        ids.add(r["id"])
+        hashes.add(r["feature_sha256"])
+    return path, data
+
+
+def _contour(path, recording):
+    with np.load(path.parent/recording["file"], allow_pickle=False) as z:
+        return z["times"], z["hz"]
+
+
+def train(manifest, output, splits=("train", "validation")):
+    """Fit on the named folds. The test fold is always refused."""
+    output = Path(output)
+    if output.suffix != ".npz":
+        raise ValueError("Model output must end in .npz")
+    if output.exists():
+        raise ValueError("Output already exists")
+    if not splits or not set(splits) <= {"train", "validation"}:
+        raise ValueError("Train only on the train and validation folds")
+    path, data = _corpus(manifest)
+    rows, x, t, sa, raga_names = [], [], [], [], []
+    for r in data["recordings"]:
+        if r["split"] not in splits:
+            continue
+        hz = resample(*_contour(path, r))
+        cuts = [len(hz)*i//EXCERPTS for i in range(EXCERPTS+1)]
+        found = [f for f in map(features, [hz]+[hz[a:b] for a, b in zip(cuts, cuts[1:])]) if f is not None]
+        if not found:
+            continue
+        rows.append(r)
+        for melody, tonic, frequencies in found:
+            x.append(melody.astype(np.float32))
+            t.append(tonic)
+            sa.append(int(np.argmin([cents_distance(f, r["sa_hz"]) for f in frequencies])))
+            raga_names.append(r["raga"])
+    labels = sorted(set(raga_names))
+    if len(labels) < 2:
+        raise ValueError("Need at least two ragas")
+    raga = np.array([labels.index(name) for name in raga_names])
+    weights = fit(np.stack(x), np.stack(t), np.array(sa), raga, len(labels))
+    meta = dict(version=VERSION, labels=labels, source=data.get("source"), splits=sorted(splits),
+                manifest_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                training_ids=[r["id"] for r in rows], training_artists=sorted({r["artist"] for r in rows}),
+                training_feature_sha256=[r["feature_sha256"] for r in rows], limitation=LIMITATION)
+    with output.open("xb") as f:
+        np.savez_compressed(f, meta=json.dumps(meta), **{k: v.astype(np.float32) for k, v in weights.items()})
+    return dict(recordings=len(rows), examples=len(x), ragas=len(labels), splits=meta["splits"])
+
+
+def benchmark(manifest, model):
+    """Score automatic-Sa raga recognition on the held-out test fold."""
+    path, data = _corpus(manifest)
+    loaded = load(model)
+    meta, weights = loaded
+    rows, p_supplied, truth = [], [], []
+    for r in data["recordings"]:
+        if r["split"] != "test":
+            continue
+        if (r["id"] in meta["training_ids"] or r["feature_sha256"] in meta["training_feature_sha256"]
+                or r["artist"] in meta["training_artists"]):
+            raise ValueError("Test recording or artist was used for training")
+        times, hz = _contour(path, r)
+        out = rank(times, hz, loaded)
+        row = dict(id=r["id"], raga=r["raga"], actual_sa=r["sa_hz"], joint_sa=None, joint_raga=None, supplied_sa_raga=None,
+                   sa_correct=False, sa_top3=False, raga_top3=False)
+        if out:
+            x, t, frequencies = features(resample(times, hz))
+            near = int(np.argmin([cents_distance(f, r["sa_hz"]) for f in frequencies]))
+            given = scores(x, t, weights)[near]
+            row.update(joint_sa=out["sa_hz"], joint_raga=out["raga"], supplied_sa_raga=meta["labels"][int(given.argmax())],
+                       sa_correct=cents_distance(out["sa_hz"], r["sa_hz"]) <= 50,
+                       sa_top3=any(cents_distance(f, r["sa_hz"]) <= 50 for f in out["sa_ranking_hz"][:3]),
+                       raga_top3=r["raga"] in out["ragas"][:3])
+        rows.append(row)
+    if not rows:
+        raise ValueError("No held-out recordings")
+    counts = dict(raga=sum(r["joint_raga"] == r["raga"] for r in rows), sa=sum(r["sa_correct"] for r in rows),
+                  sa_and_raga=sum(r["sa_correct"] and r["joint_raga"] == r["raga"] for r in rows),
+                  raga_top3=sum(r["raga_top3"] for r in rows), sa_top3=sum(r["sa_top3"] for r in rows),
+                  raga_supplied_sa=sum(r["supplied_sa_raga"] == r["raga"] for r in rows))
+    return dict(recordings=len(rows), counts=counts, training_splits=meta["splits"], limitation=LIMITATION
+                + " The HMD test fold has been reused across project versions, so it is not a blind test.", details=rows)
+
+
+def apply_model(report, path):
+    """Attach the joint result beside the existing Sa and raga evidence."""
+    path = Path(path)
+    loaded = load(path)
+    m = report["melody"]
+    contour = m.get("contour")
+    result = dict(status="insufficient_pitch", confirmed=False, model=path.name,
+                  model_sha256=hashlib.sha256(path.read_bytes()).hexdigest(), limitation=LIMITATION)
+    m["joint_sa_raga"] = result
+    if not contour or len(contour["hz"]) < 2:
+        return report
+    hz = np.array([v or 0 for v in contour["hz"]], dtype=float)
+    out = rank(contour["first_s"]+np.arange(len(hz))*contour["hop_s"], hz, loaded)
+    if out:
+        sa = m.get("sa_hz")
+        result.update(status="closed_set_hypotheses", **out,
+                      agrees_with_report_sa=bool(cents_distance(out["sa_hz"], sa) <= 50) if sa else None)
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    p = commands.add_parser("train")
+    p.add_argument("manifest", type=Path)
+    p.add_argument("--model", required=True, type=Path, help="New .npz model file")
+    p.add_argument("--splits", nargs="+", default=["train", "validation"], choices=["train", "validation"])
+    p = commands.add_parser("benchmark")
+    p.add_argument("manifest", type=Path)
+    p.add_argument("--model", required=True, type=Path)
+    p.add_argument("-o", "--output", required=True, type=Path)
+    args = parser.parse_args()
+    try:
+        if args.command == "train":
+            print(json.dumps(train(args.manifest, args.model, args.splits)))
+        else:
+            if args.output.exists():
+                raise ValueError("Output already exists")
+            result = benchmark(args.manifest, args.model)
+            with args.output.open("x") as f:
+                json.dump(result, f, indent=2, allow_nan=False)
+            print(json.dumps(result["counts"]))
+    except (OSError, ValueError, KeyError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

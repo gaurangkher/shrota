@@ -29,6 +29,7 @@ def main():
     parser.add_argument("--vocal-stem", type=Path, help="Aligned isolated vocals for --reassess")
     parser.add_argument("--drum-stem", type=Path, help="Aligned isolated drums for --reassess")
     parser.add_argument("--raga-model", type=Path, help="Optional learned melodic sequence model")
+    parser.add_argument("--raga-joint-model", type=Path, help="Optional learned model that ranks Sa and raga together")
     parser.add_argument("--phrase-model", type=Path, help="Optional local research-only learned Saraga phrase model")
     parser.add_argument("--phrase-pipeline", type=Path, help="Optional local Saraga V17.1–3 phrase pipeline")
     parser.add_argument("--rhythm-v191a", action="store_true", help="Joint pulse hierarchy, tempo and recurrence analysis")
@@ -85,7 +86,7 @@ def main():
         else:
             report = analyze(args.audio, args.sa, separation=args.separation,
                                   stem_dir=args.stems, tracker=args.tracker,
-                                  window_s=args.window, contour=args.contour or bool(args.references) or bool(args.raga_model) or bool(args.phrase_model) or bool(args.phrase_pipeline) or args.advanced or bool(args.open_raga_model) or bool(args.rhythm_model) or args.framework!="auto" or args.temporal,
+                                  window_s=args.window, contour=args.contour or bool(args.references) or bool(args.raga_model) or bool(args.raga_joint_model) or bool(args.phrase_model) or bool(args.phrase_pipeline) or args.advanced or bool(args.open_raga_model) or bool(args.rhythm_model) or args.framework!="auto" or args.temporal,
                                   crepe_model=args.crepe_model, progress=progress,tonic_strategy=args.tonic_strategy,tonic_model=args.raga_model,tonic_ranker=args.tonic_ranker,percussion_v19=args.percussion_v19)
         if args.references:
             from .references import apply_references
@@ -95,6 +96,10 @@ def main():
             from .raga_model import apply_model
             progress("Applying learned raga sequence model")
             apply_model(report,args.raga_model)
+        if args.raga_joint_model:
+            from .raga_joint import apply_model as apply_raga_joint
+            progress("Ranking Sa and raga together")
+            apply_raga_joint(report,args.raga_joint_model)
         if args.phrase_model:
             from .phrase_model import apply_model as apply_phrase_model
             progress("Applying learned melodic phrase model")

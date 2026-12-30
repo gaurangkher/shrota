@@ -189,8 +189,32 @@ def _contour(path, recording):
         return z["times"], z["hz"]
 
 
-def train(manifest, output, splits=("train", "validation")):
-    """Fit on the named folds. The test fold is always refused."""
+def _extra(manifest, data):
+    """Extra training recordings, kept apart from every test recording and artist."""
+    path = Path(manifest)
+    extra = json.loads(path.read_text())
+    if not extra.get("complete"):
+        raise ValueError("Incomplete extra corpus")
+    test_artists = {r["artist"].casefold() for r in data["recordings"] if r["split"] == "test"}
+    ids = {r["id"] for r in data["recordings"]}
+    hashes = {r["feature_sha256"] for r in data["recordings"]}
+    ragas = {r["raga"] for r in data["recordings"]}
+    for r in extra["recordings"]:
+        if r["split"] != "train" or not r["artist"] or not r.get("sa_source") or not r.get("license"):
+            raise ValueError(f"{r['id']}: extra recordings need a train split, artist, Sa source and licence")
+        if r["artist"].casefold() in test_artists:
+            raise ValueError(f"{r['id']}: artist is in the test fold")
+        if r["raga"] not in ragas:
+            raise ValueError(f"{r['id']}: raga is not in the main corpus")
+        if r["id"] in ids or r["feature_sha256"] in hashes:
+            raise ValueError(f"{r['id']}: duplicate recording")
+        ids.add(r["id"])
+        hashes.add(r["feature_sha256"])
+    return path, extra["recordings"]
+
+
+def train(manifest, output, splits=("train", "validation"), extra=()):
+    """Fit on the named folds plus extra manifests. The test fold is always refused."""
     output = Path(output)
     if output.suffix != ".npz":
         raise ValueError("Model output must end in .npz")
@@ -200,10 +224,14 @@ def train(manifest, output, splits=("train", "validation")):
         raise ValueError("Train only on the train and validation folds")
     path, data = _corpus(manifest)
     rows, x, t, sa, raga_names = [], [], [], [], []
-    for r in data["recordings"]:
-        if r["split"] not in splits:
-            continue
-        hz = resample(*_contour(path, r))
+    chosen = [(path, r) for r in data["recordings"] if r["split"] in splits]
+    known = dict(data, recordings=list(data["recordings"]))
+    for name in extra:
+        source, added = _extra(name, known)
+        chosen += [(source, r) for r in added]
+        known["recordings"] += added
+    for source, r in chosen:
+        hz = resample(*_contour(source, r))
         cuts = [len(hz)*i//EXCERPTS for i in range(EXCERPTS+1)]
         found = [f for f in map(features, [hz]+[hz[a:b] for a, b in zip(cuts, cuts[1:])]) if f is not None]
         if not found:
@@ -221,6 +249,8 @@ def train(manifest, output, splits=("train", "validation")):
     weights = fit(np.stack(x), np.stack(t), np.array(sa), raga, len(labels))
     meta = dict(version=VERSION, labels=labels, source=data.get("source"), splits=sorted(splits),
                 manifest_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                extra_manifest_sha256=[hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in extra],
+                licenses=sorted({r.get("license") or r.get("corpus_license") or "see source" for r in rows}),
                 training_ids=[r["id"] for r in rows], training_artists=sorted({r["artist"] for r in rows}),
                 training_feature_sha256=[r["feature_sha256"] for r in rows], limitation=LIMITATION)
     with output.open("xb") as f:
@@ -290,6 +320,7 @@ def main():
     p.add_argument("manifest", type=Path)
     p.add_argument("--model", required=True, type=Path, help="New .npz model file")
     p.add_argument("--splits", nargs="+", default=["train", "validation"], choices=["train", "validation"])
+    p.add_argument("--extra", nargs="+", default=[], type=Path, help="Extra training manifests, e.g. from shrota.open_corpus")
     p = commands.add_parser("benchmark")
     p.add_argument("manifest", type=Path)
     p.add_argument("--model", required=True, type=Path)
@@ -297,7 +328,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "train":
-            print(json.dumps(train(args.manifest, args.model, args.splits)))
+            print(json.dumps(train(args.manifest, args.model, args.splits, args.extra)))
         else:
             if args.output.exists():
                 raise ValueError("Output already exists")

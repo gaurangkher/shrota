@@ -64,3 +64,12 @@ Prioritize reproducible measurements and independent annotation over claims of s
 ### V19.1a
 
 - Implemented [joint rhythm inference and analysis profiles](v191a-rhythm.md). No verified tempo unit, taal, or phase is selected; next V19.2 requires independent labels.
+
+### V19.1b
+
+- Implemented [local Saraga rhythm corpus integration](v191b-rhythm-corpus.md); pilot features generated for both native percussion and proxy cohorts. Full preparation and model fitting remain next steps.
+
+### V19.2 / V19.2a
+
+- Implemented [supervised sam detector and frozen event evaluation](v192-sam.md).
+- Next: assess cohort-specific results against acoustic baselines and gather independent annotated recordings before default integration or named taal recognition.

@@ -161,3 +161,12 @@ Use `--profile research-full` (requires local research models) or `--profile aco
 for multi-resolution pulse tracking, recurrence families, approximate sections,
 parallel melodic/percussion/coarse harmonic evidence and recorded model fingerprints.
 See [V19.1a protocol](docs/v191a-rhythm.md).
+
+### V19.1b — local Saraga rhythm corpus
+Use `python -m shrota.rhythm_corpus inventory` to audit local Saraga collections
+and `prepare --allow-research-only` to extract continuous sam-aligned V19 features.
+See [V19.1b integration and usage restrictions](docs/v191b-rhythm-corpus.md).
+
+### V19.2 / V19.2a — supervised sam recognition
+
+Train a local temporal CNN on one Saraga culture/source cohort and score exact sam events with validation-frozen thresholds. See the [training and evaluation protocol](docs/v192-sam.md). Model weights and data remain research-only; the default analyzer is unchanged.

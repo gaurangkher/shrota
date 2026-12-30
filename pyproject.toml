@@ -23,6 +23,7 @@ dependencies = ["numpy>=1.24,<3"]
 
 [project.optional-dependencies]
 research = ["scipy>=1.11,<2"]
+sam = ["torch>=2.0,<3"]
 models = ["demucs==4.0.1", "torchcrepe>=0.0.23,<0.1", "soundfile>=0.12.1,<1"]
 
 [project.scripts]
@@ -40,6 +41,8 @@ shrota-advanced = "shrota.advanced:main"
 shrota-benchmark-p0 = "shrota.benchmark_p0:main"
 shrota-percussion-corpus = "shrota.percussion_corpus:main"
 shrota-percussion-v19 = "shrota.percussion_v19:main"
+shrota-rhythm-corpus = "shrota.rhythm_corpus:main"
+shrota-sam = "shrota.sam_model:main"
 
 [tool.setuptools]
 include-package-data = false

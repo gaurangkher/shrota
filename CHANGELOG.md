@@ -1,5 +1,15 @@
 # Changelog
 
+## V19.2 / V19.2a — supervised sam detector and event evaluation
+
+- Added opt-in temporal CNN training on V19.1b local percussion features, unknown-label masking, validation-only threshold selection and frozen development-test evaluation.
+- Added one-to-one event metrics at 70/250 ms, acoustic accent and V19 grid proxy comparators, cohort-specific provenance checks and research-only checkpoints. No default engine promotion.
+
+## V19.1b — local Saraga rhythm corpus
+
+- Added native MBID matching, annotation format validation, all-performer/session split isolation and sam-aligned continuous onset feature preparation for locally authorized Saraga recordings.
+- Distinguish native mridangam, Demucs and acoustic proxy cohorts; exclude unannotated gaps from negative labels. Saraga development splits are not independent blind benchmarks.
+
 ## V19.1a — joint rhythmic structure
 
 - Added direct recurrence ratios, short-window adaptive pulse tracking, candidate-family segmentation and explicit uncertain transition intervals.

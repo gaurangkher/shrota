@@ -56,6 +56,14 @@ class FeatureTests(unittest.TestCase):
         # The last 12 tonic columns encode the absolute octave position of Sa.
         np.testing.assert_allclose(t2[moved, :-12], t[:, :-12], atol=1e-6)
 
+    def test_held_note_phrases_ignore_ornament(self):
+        def held(notes):
+            midi = np.repeat([60+n for n, _ in notes], [d for _, d in notes]).astype(float)
+            return raga_joint._phrases(midi, np.ones(len(midi), dtype=bool))[0]
+        plain = held([(0, 20), (4, 20), (7, 20)])
+        self.assertEqual(plain[0, 4, 7], 1)
+        np.testing.assert_array_equal(held([(0, 20), (2, 4), (4, 20), (5, 4), (7, 20)]), plain)
+
     def test_sparse_pitch_abstains_and_bad_pitch_is_rejected(self):
         self.assertIsNone(raga_joint.features(np.zeros(2000)))
         with self.assertRaises(ValueError):
@@ -113,6 +121,19 @@ class ModelTests(unittest.TestCase):
         result = raga_joint.benchmark(self.manifest, self.model)
         self.assertEqual(result["recordings"], 6)
         self.assertEqual(result["counts"]["sa_and_raga"], 6)
+
+    def test_version_one_models_still_load(self):
+        with np.load(self.model) as z:
+            meta, arrays = json.loads(str(z["meta"])), {k: z[k] for k in ("melody", "tonic", "bias")}
+        meta["version"] = 1
+        arrays["melody"] = arrays["melody"][:raga_joint.BASE_DIM]
+        old = self.root/"old.npz"
+        np.savez(old, meta=json.dumps(meta), **arrays)
+        self.assertIsNotNone(raga_joint.rank(*contour("A", 150, 5), raga_joint.load(old)))
+        meta["version"] = 2
+        np.savez(self.root/"mixed.npz", meta=json.dumps(meta), **arrays)
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            raga_joint.load(self.root/"mixed.npz")
 
     def test_benchmark_rejects_training_artist(self):
         data = json.loads(self.manifest.read_text())

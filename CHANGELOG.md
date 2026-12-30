@@ -1,9 +1,13 @@
 # Changelog
 
+## V29 — phrases of held notes
+
+- The joint Sa and raga model now also uses phrases of held notes and a weaker penalty. With 33 extra openly licensed recordings, automatic-Sa raga top-1 on the reused HMD test fold is 79/85, up from 76/85. V25 models still load.
+
 ## V25 — joint Sa and raga ranking
 
 - Added an opt-in learned model that ranks Sa and raga together (`--raga-joint-model`, `shrota-raga-joint`). Automatic-Sa raga top-1 on the reused HMD test fold is 76/85, up from 65/85. Existing report fields are unchanged.
-- Added `shrota-open-corpus` and `raga_joint train --extra` for openly licensed recordings. Adding 33 extra recordings did not improve the test score, so the V25 model stands.
+- Added `shrota-open-corpus` and `raga_joint train --extra` for openly licensed recordings. Adding 33 extra recordings did not improve the V25 test score.
 
 ## V19.4a–V19.5 — continuous rhythm phase research
 

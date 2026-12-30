@@ -64,4 +64,8 @@ python -m shrota.raga_joint train datasets/unified/hmd-raga-v16.json \
 
 **Retraining.** Adding those 10 performances and the 9 Saraga recordings that HMD lacks did not help. The HMD test fold gave 75/85, against 76/85 without them. Development cross-validation was also flat (391/430 against 390/430). The extra set has one Bihag, one Desh and no Khamaj recording. V25 without extra data remains the recommended model. This was the third V25-family score on that fold.
 
-Sa for Rāgs Around the Clock is a model estimate (147.3 Hz) that agrees across tracks and with the tanpura, not a hand-made label. Models trained on it or on Saraga carry the non-commercial, share-alike terms.
+**NCERT recordings.** NCERT's "Rag Ras Barse" teaching programmes are on Wikimedia Commons under CC BY 3.0, and 14 of them fall in the 30 classes (`examples/ncert-rag-ras-barse.csv`). They mix singing with narration. Before any training on them, V25 named 10 of 14 correctly and had the right raga in its top three for all 14. The misses were Desh (as Gaud Malhar), Khamaj (as Rageshri), Lalit (as Bilaskhani Todi) and Malkauns (as Jog). The last two also had the wrong Sa.
+
+**Retraining with all 33.** Adding the NCERT recordings to the 19 above gave 76/85, the same as V25 without extra data, with Sa 82/85 against 81/85 and top-three raga 83/85 against 84/85. Development cross-validation was 392/430. The gain is too small to call real, so V25 stays the recommended model. This was the fourth V25-family score on that fold.
+
+Sa for Rāgs Around the Clock is a model estimate (147.3 Hz) that agrees across tracks and with the tanpura, not a hand-made label. Models trained on it or on Saraga carry the non-commercial, share-alike terms. Sa for the NCERT recordings is also a model estimate, made with the raga known; most 90-second windows of each recording agree on it. The singers are not credited, so the index cannot rule out an artist who is also in HMD.

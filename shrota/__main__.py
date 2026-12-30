@@ -32,7 +32,9 @@ def main():
     parser.add_argument("--phrase-model", type=Path, help="Optional local research-only learned Saraga phrase model")
     parser.add_argument("--phrase-pipeline", type=Path, help="Optional local Saraga V17.1–3 phrase pipeline")
     parser.add_argument("--rhythm-v191a", action="store_true", help="Joint pulse hierarchy, tempo and recurrence analysis")
-    parser.add_argument("--profile", choices=["acoustic","research-full"], help="Reusable V19.1a settings; research-full uses local research models")
+    parser.add_argument("--profile", choices=["acoustic","research-full","research-rhythm-v195"], help="Reusable analysis profile; V19.5 requires a local research bundle")
+    parser.add_argument("--rhythm-v195-bundle",type=Path,help="Local research-only phase bundle")
+    parser.add_argument("--allow-research-only",action="store_true",help="Authorize opt-in local V19.5 research inference")
     parser.add_argument("--models-dir", type=Path, default=Path("models"), help="Directory for research-full model files")
     parser.add_argument("--percussion-v19", action="store_true", help="Measure continuous 6-band percussion and exploratory cycles (V19.1)")
     parser.add_argument("--advanced", action="store_true", help="Enable V17.4–V18.1 framework, tonic, open-raga and rhythmic evidence")
@@ -112,6 +114,10 @@ def main():
             from .rhythm_joint import apply as apply_joint
             progress("V19.1a: reconciling local pulse, recurrence and parallel rhythmic evidence")
             apply_joint(report,rhythm_model=args.rhythm_model)
+        if args.rhythm_v195_bundle:
+            from .rhythm_v195 import apply as apply_v195
+            progress("V19.5: adding parallel research-only phase and tempo evidence")
+            apply_v195(report,args.rhythm_v195_bundle,allow_research_only=args.allow_research_only)
         if args.rhythm_v191a or args.profile:
             verify_models(args,profile)
             profile["actual_extraction"] = {k:report.get("analysis_quality",{}).get(k) for k in ("separation","pitch_tracker","crepe_model","isolated_stems")}

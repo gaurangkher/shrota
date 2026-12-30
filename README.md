@@ -170,3 +170,15 @@ See [V19.1b integration and usage restrictions](docs/v191b-rhythm-corpus.md).
 ### V19.2 / V19.2a — supervised sam recognition
 
 Train a local temporal CNN on one Saraga culture/source cohort and score exact sam events with validation-frozen thresholds. See the [training and evaluation protocol](docs/v192-sam.md). Model weights and data remain research-only; the default analyzer is unchanged.
+
+### V19.2b / V19.3 — cycle-aware sam and named taal research
+
+See the [cycle refinement and recording-level taal protocol](docs/v193-taal.md). These are opt-in research experiments, not confirmed analysis labels.
+
+### V19.3a / V19.3b / V19.4 — P0 rhythm experiments
+
+See the [hard-negative, learned cycle representation and joint inference protocol](docs/v194-joint-learning.md). All models and outputs are local research-only.
+
+### V19.4a–V19.5 — continuous phase hypotheses and opt-in hybrid analysis
+
+Use the [phase tracker and V19.5 profile protocol](docs/v195-phase-tracking.md). The profile requires a source-matched local, fingerprint-verified research bundle and explicit authorization; it adds parallel evidence without replacing the normal analyzer.

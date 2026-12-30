@@ -43,6 +43,12 @@ shrota-percussion-corpus = "shrota.percussion_corpus:main"
 shrota-percussion-v19 = "shrota.percussion_v19:main"
 shrota-rhythm-corpus = "shrota.rhythm_corpus:main"
 shrota-sam = "shrota.sam_model:main"
+shrota-sam-cycle = "shrota.sam_cycle:main"
+shrota-taal = "shrota.taal_model:main"
+shrota-sam-hard = "shrota.sam_hard:main"
+shrota-cycle-embedding = "shrota.cycle_embedding:main"
+shrota-joint-learned = "shrota.joint_learned:main"
+shrota-phase-tracker = "shrota.phase_tracker:main"
 
 [tool.setuptools]
 include-package-data = false

@@ -73,3 +73,18 @@ Prioritize reproducible measurements and independent annotation over claims of s
 
 - Implemented [supervised sam detector and frozen event evaluation](v192-sam.md).
 - Next: assess cohort-specific results against acoustic baselines and gather independent annotated recordings before default integration or named taal recognition.
+
+### V19.2b / V19.3
+
+- Implemented [cycle-constrained sam decoding and recording-level weak-label classification](v193-taal.md); retained unconstrained and prevalence comparators.
+- Full cohort development tests do not justify production promotion. Next: hard-negative mining, longer-context cycle models, independently annotated section-level named taal data and jointly constrained decoding.
+
+### V19.3a / V19.3b / V19.4
+
+- Implemented [P0 hard-negative mining, acoustic attack/cycle representations and joint rhythm inference](v194-joint-learning.md).
+- Oracle boundary count accuracy improved over majority; the joint decoder still fails to beat the selected sam detector on the previously inspected development split. Next focus: prospective annotated cycle tracking, faster/longer cycle coverage, transition-aware decoding and independent evaluation.
+
+### V19.4a–V19.5
+
+- Implemented [recording-wide phase tracking, adaptive period states, weak taal conditioning and opt-in hybrid profile](v195-phase-tracking.md).
+- Development ablations show fixed-phase Hindustani improvement and modest Carnatic phase improvement, but validation-selected choices do not establish robust generalization. Next: new independent annotations and stronger phase/tempo supervision; retain default acoustic pipeline.

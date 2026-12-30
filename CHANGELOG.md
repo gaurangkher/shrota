@@ -1,5 +1,22 @@
 # Changelog
 
+## V19.4a–V19.5 — continuous rhythm phase research
+
+- Added sparse recording-wide Viterbi tracking with fixed and adaptive log-period states, a training-only duration prior, observed peak anchors, skipped-cycle abstention and background restarts.
+- Added weak taal-conditioned period support, smoothed native count hypotheses, sustained tempo/counting-change hypotheses and validation-selected stage ablations.
+- Added checksummed research bundles and an explicit V19.5 profile that preserves existing heuristic output, gates by percussion source and requires research-only opt-in. No default engine promotion.
+
+## V19.3a / V19.3b / V19.4 — P0 rhythm learning experiments
+
+- Added training-only hard-negative sam fine-tuning with a reference exclusion collar and validation-gated choice of parent or refined model.
+- Added learned attack-patch PCA embeddings and supervised phase-normalized cycle-count representations, with oracle-boundary metrics clearly separated from end-to-end performance.
+- Added joint sam/cycle-count/native-rate hypotheses with weak recording-level taal association, validation-selected acoustic/structural weighting, and boundary-pair and count evaluation. No default engine promotion.
+
+## V19.2b / V19.3 — cycle-constrained sam and recording-level taal learning
+
+- Added label-blind windowed phase-folded sam peak decoding with a training-only interval prior, validation-selected parameters, and unconstrained fallback comparison.
+- Added culture/source-specific weak multi-label taal classifiers, acoustic-only descriptors, minimum class support, validation-only thresholds, abstention, and two prevalence baselines. No named taal transition or default-engine promotion.
+
 ## V19.2 / V19.2a — supervised sam detector and event evaluation
 
 - Added opt-in temporal CNN training on V19.1b local percussion features, unknown-label masking, validation-only threshold selection and frozen development-test evaluation.

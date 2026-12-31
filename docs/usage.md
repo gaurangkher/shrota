@@ -7,7 +7,7 @@ Run commands from the repository root after installing `python -m pip install -e
 | Separation | `--separation hpss` (default), `mix`, `demucs`, or `--stems DIR` |
 | Melody | `--tracker auto`, `periodic`, `neural`, `crepe`; `--crepe-model full/tiny` |
 | Tonic | `--sa HZ` for independently known Sa; `--tonic-strategy melody/joint`; `--tonic-ranker PATH` |
-| Raga | `--raga-model PATH`, `--raga-catalog PATH`, `--references PATH` |
+| Raga | `--raga-model PATH`, `--raga-joint-model PATH`, `--raga-catalog PATH`, `--references PATH` |
 | Sections | `--window SECONDS`, `--temporal`, `--temporal-window SECONDS`, `--temporal-hop SECONDS` |
 | Reuse evidence | `--cache-dir PATH`, or `--reassess` on a saved contour report |
 | Output | `--contour` for frame-level pitch; `-o PATH` for new JSON file; default stdout |

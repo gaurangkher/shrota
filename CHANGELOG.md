@@ -1,5 +1,12 @@
 # Changelog
 
+## V30 — short clips, more ragas and cycle counts
+
+- Joint raga training now adds 60-second clips, balances ragas and can add new ragas (`--new-ragas`). A model with 86 ragas keeps 79/85 on the reused HMD test fold.
+- Added `shrota-cycle-count`, which estimates matras per cycle from 60 seconds of drum onsets: 85/108 sections with the performer held out. The Paper 1 pilot rises from 7/23 to 14/23.
+- Added a whole-recording version of the Paper 1 questions (`research/paper1/whole_recordings.py`): 16/23, kept separate from the 60-second scores.
+- `shrota.cycle_count.timeline` follows the count through a recording.
+
 ## V29 — phrases of held notes
 
 - The joint Sa and raga model now also uses phrases of held notes and a weaker penalty. With 33 extra openly licensed recordings, automatic-Sa raga top-1 on the reused HMD test fold is 79/85, up from 76/85. V25 models still load.

@@ -159,6 +159,17 @@ class ModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "test fold"):
             raga_joint.train(self.manifest, self.root/"bad.npz", extra=[open_features(self.root, "bad", artist="test-0")])
 
+    def test_new_ragas_need_permission(self):
+        extra = open_features(self.root, "new-raga", raga="D")
+        with self.assertRaisesRegex(ValueError, "not in the main corpus"):
+            raga_joint.train(self.manifest, self.root/"refused.npz", extra=[extra])
+        raga_joint.train(self.manifest, self.root/"wider.npz", extra=[extra], new_ragas=True)
+        self.assertEqual(raga_joint.load(self.root/"wider.npz")[0]["labels"], ["A", "B", "C", "D"])
+
+    def test_balance_gives_each_raga_and_recording_equal_weight(self):
+        w = raga_joint._balance(["a", "a", "b", "c"], ["X", "X", "X", "Y"])
+        np.testing.assert_allclose(w, [.125, .125, .25, .5])
+
     def test_report_evidence_is_added_without_changing_existing_fields(self):
         times, hz = contour("B", 200, 99)
         melody = dict(sa_hz=150., raga_hypotheses=[], contour=dict(first_s=0., hop_s=.02, hz=[v or None for v in hz.tolist()]))

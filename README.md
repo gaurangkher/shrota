@@ -124,6 +124,7 @@ Open `http://127.0.0.1:8765`. See the [annotation guide](docs/annotation.md) for
 ## Documentation
 
 - [Usage and CLI](docs/usage.md)
+- [V30: short clips, more ragas and cycle counts](docs/v30-short-clips.md)
 - [V25 and V29: joint Sa and raga ranking](docs/v25-joint-raga.md) (automatic-Sa raga top-1 79/85 on the reused HMD test fold)
 - [Architecture and module map](docs/architecture.md)
 - [Research methods and reproducibility](docs/research.md)

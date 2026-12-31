@@ -27,6 +27,7 @@ HELD_FRAMES = 8     # 0.16 s: shorter notes count as ornament
 TONIC_DIM = DIM_V2 + REGISTER_DIM
 COMPONENTS = 400
 EXCERPTS = 3        # each training recording also contributes its thirds
+CLIPS, CLIP_FRAMES = 5, 3000  # and five 60 s clips, so short inputs are recognised better
 # Selected with artist-disjoint cross-validation on HMD train + validation.
 BASE_WEIGHT, HELD_WEIGHT, SKIP_WEIGHT = 1.8, 1.6, 1.
 MELODY_PENALTY = 1e-4
@@ -135,8 +136,9 @@ def features(hz, version=VERSION):
     return np.array(melody), np.array(tonic), np.array(frequencies)
 
 
-def _objective(p, x, t, sa, raga, classes):
+def _objective(p, x, t, sa, raga, classes, weight=None):
     n, _, d = x.shape
+    weight = np.full(n, 1/n) if weight is None else weight
     w = p[:d*classes].reshape(d, classes)
     u = p[d*classes:d*classes+t.shape[2]]
     s = (x@w+(t@u)[:, :, None]+p[d*classes+t.shape[2]:]).reshape(n, -1)
@@ -144,15 +146,15 @@ def _objective(p, x, t, sa, raga, classes):
     q = np.exp(s)
     q /= q.sum(1, keepdims=True)
     target = (np.arange(n), sa*classes+raga)
-    loss = -np.log(np.maximum(q[target], 1e-300)).mean()+.5*MELODY_PENALTY*(w**2).sum()+.5*TONIC_PENALTY*(u**2).sum()
+    loss = -(weight*np.log(np.maximum(q[target], 1e-300))).sum()+.5*MELODY_PENALTY*(w**2).sum()+.5*TONIC_PENALTY*(u**2).sum()
     q[target] -= 1
-    q = q.reshape(n, 12, classes)/n
+    q = (q*weight[:, None]).reshape(n, 12, classes)
     grad = np.concatenate([(np.einsum("nkd,nkc->dc", x, q, optimize=True)+MELODY_PENALTY*w).ravel(),
                            np.einsum("nkd,nk->d", t, q.sum(2))+TONIC_PENALTY*u, q.sum((0, 1))])
     return loss, grad
 
 
-def fit(x, t, sa, raga, classes):
+def fit(x, t, sa, raga, classes, weight=None):
     """Joint softmax over Sa and raga. Returns weights in the original feature space."""
     try:
         from scipy.optimize import minimize
@@ -160,14 +162,19 @@ def fit(x, t, sa, raga, classes):
         raise ValueError("Training needs scipy: pip install -e '.[research]'") from exc
     n, _, d = x.shape
     center = x[np.arange(n), sa].mean(0)
-    flat = x.reshape(-1, d)-center
     # Randomized range finder: an orthonormal basis for the leading directions.
-    projection = np.random.default_rng(0).standard_normal((d, min(COMPONENTS, len(flat), d)))
+    # Batches keep the memory use near the size of the features themselves.
+    batches = [slice(a, a+200) for a in range(0, n, 200)]
+    projection = np.random.default_rng(0).standard_normal((d, min(COMPONENTS, 12*n, d))).astype(np.float32)
     for _ in range(3):
-        projection, _ = np.linalg.qr(flat.T@(flat@projection))
-    z = (x-center)@projection
+        total = np.zeros_like(projection)
+        for part in batches:
+            flat = (x[part].reshape(-1, d)-center).astype(np.float32)
+            total += flat.T@(flat@projection)
+        projection, _ = np.linalg.qr(total)
+    z = np.concatenate([(x[part]-center)@projection for part in batches]).astype(float)
     k = z.shape[2]
-    p = minimize(_objective, np.zeros(k*classes+t.shape[2]+classes), args=(z, t, sa, raga, classes),
+    p = minimize(_objective, np.zeros(k*classes+t.shape[2]+classes), args=(z, t, sa, raga, classes, weight),
                  jac=True, method="L-BFGS-B", options=dict(maxiter=120)).x
     melody = projection@p[:k*classes].reshape(k, classes)
     return dict(melody=melody, tonic=p[k*classes:k*classes+t.shape[2]],
@@ -236,7 +243,17 @@ def _contour(path, recording):
         return z["times"], z["hz"]
 
 
-def _extra(manifest, data):
+def _balance(recordings, ragas):
+    """Equal total weight for each raga, then for each recording and each of its excerpts."""
+    share = {}
+    for r, name in zip(recordings, ragas):
+        share.setdefault(name, {}).setdefault(r, 0)
+        share[name][r] += 1
+    w = np.array([1/(len(share[name])*share[name][r]) for r, name in zip(recordings, ragas)])
+    return w/w.sum()
+
+
+def _extra(manifest, data, new_ragas=False):
     """Extra training recordings, kept apart from every test recording and artist."""
     path = Path(manifest)
     extra = json.loads(path.read_text())
@@ -251,7 +268,7 @@ def _extra(manifest, data):
             raise ValueError(f"{r['id']}: extra recordings need a train split, artist, Sa source and licence")
         if r["artist"].casefold() in test_artists:
             raise ValueError(f"{r['id']}: artist is in the test fold")
-        if r["raga"] not in ragas:
+        if r["raga"] not in ragas and not new_ragas:
             raise ValueError(f"{r['id']}: raga is not in the main corpus")
         if r["id"] in ids or r["feature_sha256"] in hashes:
             raise ValueError(f"{r['id']}: duplicate recording")
@@ -260,8 +277,8 @@ def _extra(manifest, data):
     return path, extra["recordings"]
 
 
-def train(manifest, output, splits=("train", "validation"), extra=()):
-    """Fit on the named folds plus extra manifests. The test fold is always refused."""
+def train(manifest, output, splits=("train", "validation"), extra=(), new_ragas=False):
+    """Fit on the named folds plus extra manifests. `new_ragas` lets extras add ragas. The test fold is always refused."""
     output = Path(output)
     if output.suffix != ".npz":
         raise ValueError("Model output must end in .npz")
@@ -270,17 +287,20 @@ def train(manifest, output, splits=("train", "validation"), extra=()):
     if not splits or not set(splits) <= {"train", "validation"}:
         raise ValueError("Train only on the train and validation folds")
     path, data = _corpus(manifest)
-    rows, x, t, sa, raga_names = [], [], [], [], []
+    rows, x, t, sa, raga_names, owner = [], [], [], [], [], []
     chosen = [(path, r) for r in data["recordings"] if r["split"] in splits]
     known = dict(data, recordings=list(data["recordings"]))
     for name in extra:
-        source, added = _extra(name, known)
+        source, added = _extra(name, known, new_ragas)
         chosen += [(source, r) for r in added]
         known["recordings"] += added
     for source, r in chosen:
         hz = resample(*_contour(source, r))
         cuts = [len(hz)*i//EXCERPTS for i in range(EXCERPTS+1)]
-        found = [f for f in map(features, [hz]+[hz[a:b] for a, b in zip(cuts, cuts[1:])]) if f is not None]
+        parts = [hz]+[hz[a:b] for a, b in zip(cuts, cuts[1:])]
+        if len(hz) > 1.2*CLIP_FRAMES:
+            parts += [hz[a:a+CLIP_FRAMES] for a in np.linspace(.1*len(hz), .95*len(hz)-CLIP_FRAMES, CLIPS).astype(int) if a >= 0]
+        found = [f for f in map(features, parts) if f is not None]
         if not found:
             continue
         rows.append(r)
@@ -289,11 +309,12 @@ def train(manifest, output, splits=("train", "validation"), extra=()):
             t.append(tonic)
             sa.append(int(np.argmin([cents_distance(f, r["sa_hz"]) for f in frequencies])))
             raga_names.append(r["raga"])
+            owner.append(r["id"])
     labels = sorted(set(raga_names))
     if len(labels) < 2:
         raise ValueError("Need at least two ragas")
     raga = np.array([labels.index(name) for name in raga_names])
-    weights = fit(np.stack(x), np.stack(t), np.array(sa), raga, len(labels))
+    weights = fit(np.stack(x), np.stack(t), np.array(sa), raga, len(labels), _balance(owner, raga_names))
     meta = dict(version=VERSION, labels=labels, source=data.get("source"), splits=sorted(splits),
                 manifest_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 extra_manifest_sha256=[hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in extra],
@@ -368,6 +389,7 @@ def main():
     p.add_argument("--model", required=True, type=Path, help="New .npz model file")
     p.add_argument("--splits", nargs="+", default=["train", "validation"], choices=["train", "validation"])
     p.add_argument("--extra", nargs="+", default=[], type=Path, help="Extra training manifests, e.g. from shrota.open_corpus")
+    p.add_argument("--new-ragas", action="store_true", help="Let extra manifests add ragas the main corpus lacks")
     p = commands.add_parser("benchmark")
     p.add_argument("manifest", type=Path)
     p.add_argument("--model", required=True, type=Path)
@@ -375,7 +397,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "train":
-            print(json.dumps(train(args.manifest, args.model, args.splits, args.extra)))
+            print(json.dumps(train(args.manifest, args.model, args.splits, args.extra, args.new_ragas)))
         else:
             if args.output.exists():
                 raise ValueError("Output already exists")

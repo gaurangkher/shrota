@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import phase_tracker as phase, sam_model as sam, cycle_embedding as emb, taal_model as taal
+from . import phase_tracker as phase, sam_model as sam, taal_model as taal
 from .provenance import sha256_file
 from .rhythm_joint import relation
 

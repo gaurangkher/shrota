@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import numpy as np
-from shrota.melody import NOTES,melody
+from shrota.melody import melody
 from shrota.musical import enrich_melody
 from shrota.raga_grammar import pattern_hits,attach_grammar,grammar_timeline,summarize_references
 from shrota.reference_builder import build_phrases

@@ -1,4 +1,3 @@
-import csv
 import hashlib
 import json
 from pathlib import Path
@@ -6,7 +5,7 @@ import tempfile
 import unittest
 import zipfile
 import numpy as np
-from shrota.corpus_manager import assemble, normalize_artist
+from shrota.corpus_manager import assemble
 from shrota.saraga import convert,parse_annotations
 from shrota.saraga_fetch import metadata_inventory
 from shrota.tonic_model import features_v2,DIM_V2,load,rank

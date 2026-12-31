@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Pinned the versions used for the raga and tonic experiments (`research/raga_paper/requirements.txt`).
+- Moved the per-version notes from the README to `docs/version-notes.md` and updated the README results.
+- Added a code of conduct, linting in CI and a start-up test for the raga and tonic scripts. Removed unused imports and variables. Analysis results are unchanged.
+
 ## V30 — short clips, more ragas and cycle counts
 
 - Joint raga training now adds 60-second clips, balances ragas and can add new ragas (`--new-ragas`). A model with 86 ragas keeps 79/85 on the reused HMD test fold.

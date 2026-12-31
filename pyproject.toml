@@ -23,8 +23,14 @@ dependencies = ["numpy>=1.24,<3"]
 
 [project.optional-dependencies]
 research = ["scipy>=1.11,<2"]
+dev = ["ruff>=0.6"]
 sam = ["torch>=2.0,<3"]
 models = ["demucs==4.0.1", "torchcrepe>=0.0.23,<0.1", "soundfile>=0.12.1,<1"]
+
+[project.urls]
+Repository = "https://github.com/gaurangkher/shrota"
+Issues = "https://github.com/gaurangkher/shrota/issues"
+Changelog = "https://github.com/gaurangkher/shrota/blob/main/CHANGELOG.md"
 
 [project.scripts]
 shrota = "shrota.__main__:main"
@@ -69,3 +75,7 @@ exclude = ["tests*", "examples*"]
 
 [tool.setuptools.package-data]
 shrota = ["ranker.npz", "annotator_web/*.html", "annotator_web/*.js"]
+
+[tool.ruff.lint]
+# Errors only: syntax problems, undefined names and unused code. Formatting is not enforced.
+select = ["E9", "F"]

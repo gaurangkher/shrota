@@ -331,7 +331,7 @@ def benchmark(manifest, model):
     path, data = _corpus(manifest)
     loaded = load(model)
     meta, weights = loaded
-    rows, p_supplied, truth = [], [], []
+    rows = []
     for r in data["recordings"]:
         if r["split"] != "test":
             continue

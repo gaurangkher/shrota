@@ -3,7 +3,7 @@
 Scripts behind the raga and tonic paper. Run everything from the repository root. No data, weights or reports are stored in Git.
 
 ```bash
-python -m pip install -e '.[research]'
+python -m pip install -e . -r research/raga_paper/requirements.txt  # the exact versions need Python 3.12 or later
 export PYTHONPATH=. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 ```
 
@@ -33,7 +33,7 @@ python $S/compare.py cache/joint all.json base.json --pool all
 python $S/compare.py cache/joint ablation.json base.json --pool development
 python $S/fixed_sets.py cache/joint -o fixed.json           # needs the extra recordings
 
-python -m pip install librosa
+python -m pip install librosa==1.1.0                        # replaces NumPy with an older version
 python $S/pitch_trackers.py examples/ncert-rag-ras-barse.csv cache/joint \
   --audio NCERT --crepe datasets/ncert --work cache/trackers
 

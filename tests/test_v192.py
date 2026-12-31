@@ -40,7 +40,7 @@ class SamTests(unittest.TestCase):
 
     def test_manifest_and_training_smoke(self):
         try:
-            import torch
+            import torch  # noqa: F401
         except ImportError:
             self.skipTest("Optional torch")
         with tempfile.TemporaryDirectory() as temp:

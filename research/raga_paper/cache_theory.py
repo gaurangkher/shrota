@@ -2,8 +2,8 @@
 
 python research/raga_paper/cache_theory.py MANIFEST CACHE_DIR
 """
+import argparse
 import json
-import sys
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -115,7 +115,11 @@ def one(job):
 
 
 def main():
-    manifest, cache = Path(sys.argv[1]), Path(sys.argv[2])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("cache", type=Path)
+    args = parser.parse_args()
+    manifest, cache = args.manifest, args.cache
     recordings = json.loads(manifest.read_text())["recordings"]
     cache.mkdir(parents=True)
     meta, blocks = [], [[], [], [], []]

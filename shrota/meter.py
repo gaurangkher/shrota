@@ -24,7 +24,7 @@ def grouping_profile(density,n):
     cycles=len(density)//n
     if cycles<4:return None
     a=density[:cycles*n].reshape(cycles,n)
-    mean=a.mean(axis=0);center=mean-mean.mean()
+    mean=a.mean(axis=0)
     contrast=float(np.std(mean)/max(mean.mean(),1e-8))
     if contrast<.08:return None
     # Leave-cycle-out correlation, not self-similarity.

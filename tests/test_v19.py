@@ -7,7 +7,7 @@ import numpy as np
 
 from shrota.audio import RATE
 from shrota.percussion_v19 import BANDS, FIRST, onset_envelope, discover_window, analyze_envelope, analyze_signal
-from shrota.cache import cache_identity, measurement_snapshot
+from shrota.cache import cache_identity
 
 
 def periodic(accented):

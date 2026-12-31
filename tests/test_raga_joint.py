@@ -6,7 +6,7 @@ import unittest
 
 import numpy as np
 
-from shrota import raga_joint
+from shrota import open_corpus, raga_joint
 from shrota.tonic import cents_distance
 
 try:
@@ -56,10 +56,51 @@ class FeatureTests(unittest.TestCase):
         # The last 12 tonic columns encode the absolute octave position of Sa.
         np.testing.assert_allclose(t2[moved, :-12], t[:, :-12], atol=1e-6)
 
+    def test_held_note_phrases_ignore_ornament(self):
+        def held(notes):
+            midi = np.repeat([60+n for n, _ in notes], [d for _, d in notes]).astype(float)
+            return raga_joint._phrases(midi, np.ones(len(midi), dtype=bool))[0]
+        plain = held([(0, 20), (4, 20), (7, 20)])
+        self.assertEqual(plain[0, 4, 7], 1)
+        np.testing.assert_array_equal(held([(0, 20), (2, 4), (4, 20), (5, 4), (7, 20)]), plain)
+
     def test_sparse_pitch_abstains_and_bad_pitch_is_rejected(self):
         self.assertIsNone(raga_joint.features(np.zeros(2000)))
         with self.assertRaises(ValueError):
             raga_joint.features(np.full(2000, np.nan))
+
+
+def open_index(root, **changes):
+    row = dict(id="open-1", raga="A", artist="new singer", files="one.wav|two.wav", sa_hz="150", sa_source="drone",
+               license="CC BY 4.0", source_url="https://example.org/1")
+    row.update(changes)
+    path = root/"index.csv"
+    path.write_text(",".join(row)+"\n"+",".join(row.values())+"\n")
+    return path
+
+
+def open_features(root, name="extra", **changes):
+    for n in ("one.wav", "two.wav"):
+        (root/n).write_bytes(n.encode())
+    pitch = np.repeat(contour("A", 150, 55)[1], 2)
+    return open_corpus.build(open_index(root, **changes), root, root/name, extract=lambda _: pitch)
+
+
+class OpenCorpusTests(unittest.TestCase):
+    def test_joins_movements_and_records_provenance(self):
+        with tempfile.TemporaryDirectory() as temp:
+            manifest = open_features(Path(temp))
+            record = json.loads(manifest.read_text())["recordings"][0]
+            self.assertEqual((record["license"], record["sa_source"], record["split"]), ("CC BY 4.0", "drone", "train"))
+            self.assertEqual(len(record["audio_sha256"]), 2)
+            with np.load(manifest.parent/record["file"]) as z:
+                self.assertTrue(np.all(np.diff(z["times"]) > 0))
+                self.assertEqual(len(z["times"]), len(z["hz"]))
+
+    def test_rejects_unlicensed_audio(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ValueError, "not in the open list"):
+                open_corpus.read_index(open_index(Path(temp), license="unknown"))
 
 
 @unittest.skipUnless(scipy, "training needs scipy")
@@ -81,6 +122,19 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(result["recordings"], 6)
         self.assertEqual(result["counts"]["sa_and_raga"], 6)
 
+    def test_version_one_models_still_load(self):
+        with np.load(self.model) as z:
+            meta, arrays = json.loads(str(z["meta"])), {k: z[k] for k in ("melody", "tonic", "bias")}
+        meta["version"] = 1
+        arrays["melody"] = arrays["melody"][:raga_joint.BASE_DIM]
+        old = self.root/"old.npz"
+        np.savez(old, meta=json.dumps(meta), **arrays)
+        self.assertIsNotNone(raga_joint.rank(*contour("A", 150, 5), raga_joint.load(old)))
+        meta["version"] = 2
+        np.savez(self.root/"mixed.npz", meta=json.dumps(meta), **arrays)
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            raga_joint.load(self.root/"mixed.npz")
+
     def test_benchmark_rejects_training_artist(self):
         data = json.loads(self.manifest.read_text())
         for r in data["recordings"]:
@@ -96,6 +150,14 @@ class ModelTests(unittest.TestCase):
             raga_joint.train(self.manifest, self.root/"other.npz", ("train", "test"))
         with self.assertRaises(ValueError):
             raga_joint.train(self.manifest, self.model)
+
+    def test_extra_recordings_train_but_never_share_a_test_artist(self):
+        extra = open_features(self.root)
+        summary = raga_joint.train(self.manifest, self.root/"extra.npz", extra=[extra])
+        self.assertEqual(summary["recordings"], 25)
+        self.assertIn("new singer", raga_joint.load(self.root/"extra.npz")[0]["training_artists"])
+        with self.assertRaisesRegex(ValueError, "test fold"):
+            raga_joint.train(self.manifest, self.root/"bad.npz", extra=[open_features(self.root, "bad", artist="test-0")])
 
     def test_report_evidence_is_added_without_changing_existing_fields(self):
         times, hz = contour("B", 200, 99)

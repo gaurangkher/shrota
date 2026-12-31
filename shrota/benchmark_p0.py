@@ -11,6 +11,8 @@ FRAMEWORKS = {"indian_classical", "harmonic", "fusion", "unresolved"}
 SPLITS = {"diagnostic", "train", "validation", "blind_test"}
 DOMAINS = {"hindustani", "carnatic", "ghazal", "folk", "film_series", "bollywood", "fusion", "western", "other"}
 EVENTS = {"sam_s": .25, "downbeats_s": .25, "beats_s": .07}
+# V19.6 review-only events; preserve the existing percussion training tensor schema.
+REVIEW_EVENTS = {**EVENTS, "tali_s": .25, "khali_s": .25}
 NOTES = {"C":0,"C#":1,"Db":1,"D":2,"D#":3,"Eb":3,"E":4,"F":5,"F#":6,"Gb":6,"G":7,"G#":8,"Ab":8,"A":9,"A#":10,"Bb":10,"B":11}
 
 
@@ -41,29 +43,39 @@ def validate_extended(ann, duration):
         if not number(a) or not number(b) or not last <= a < b <= duration or kind not in {"taal","meter","unmetered","uncertain"}:
             raise ValueError("Rhythm segments must be ordered, nonoverlapping and within duration")
         r = dict(start_s=a,end_s=b,kind=kind)
-        for field in ("taal", "matras_per_cycle", "meter", "bpm", "pulse_unit", *EVENTS):
+        for field in ("taal", "theka", "laya", "matras_per_cycle", "published_beats_per_cycle", "subdivisions", "meter", "bpm", "pulse_unit", *REVIEW_EVENTS):
             if field in s: r[field] = s[field]
         if "taal" in r and (kind != "taal" or not isinstance(r["taal"],str) or not r["taal"].strip()):
             raise ValueError("Taal label needs a taal segment")
         if "matras_per_cycle" in r and (kind != "taal" or type(r["matras_per_cycle"]) is not int or not 1 <= r["matras_per_cycle"] <= 64):
             raise ValueError("Invalid matra count")
+        for field in ("theka","laya"):
+            if field in r and (kind!="taal" or not isinstance(r[field],str) or not r[field].strip() or len(r[field])>100):
+                raise ValueError("Invalid contextual rhythm label: "+field)
+        if ("published_beats_per_cycle" in r)!=("subdivisions" in r):
+            raise ValueError("Native count requires explicit subdivisions")
+        if "published_beats_per_cycle" in r:
+            n,d=r["published_beats_per_cycle"],r["subdivisions"]
+            if kind!="taal" or "matras_per_cycle" in r or type(n) is not int or type(d) is not int or not 1<=d<=16 or not d<=n<=256 or n%d:
+                raise ValueError("Invalid native count/subdivision convention")
         if "meter" in r:
             m=r["meter"]
             if kind!="meter" or not isinstance(m,list) or len(m)!=2 or type(m[0]) is not int or not 1<=m[0]<=32 or m[1] not in (1,2,4,8,16,32):
                 raise ValueError("Meter must be [numerator, denominator]")
         if ("bpm" in r) != ("pulse_unit" in r):
             raise ValueError("BPM requires explicit beat or matra unit")
-        if "bpm" in r and (not number(r["bpm"]) or not 15<=r["bpm"]<=600 or r["pulse_unit"] != {"taal":"matra","meter":"beat"}.get(kind)):
+        units={"beat","published_unit"} if "published_beats_per_cycle" in r else {"matra"} if kind=="taal" else {"beat"} if kind=="meter" else set()
+        if "bpm" in r and (not number(r["bpm"]) or not 15<=r["bpm"]<=600 or r["pulse_unit"] not in units):
             raise ValueError("Invalid BPM or pulse unit")
-        for field in EVENTS:
+        for field in REVIEW_EVENTS:
             if field not in r: continue
             v=r[field]
-            if kind not in {"taal","meter"} or (field=="sam_s" and kind!="taal") or (field=="downbeats_s" and kind!="meter"):
+            if kind not in {"taal","meter"} or (field in {"sam_s","tali_s","khali_s"} and kind!="taal") or (field=="downbeats_s" and kind!="meter"):
                 raise ValueError("Event type inconsistent with rhythm framework")
             if not isinstance(v,list) or not all(number(x) and a<=x<b for x in v) or any(x>=y for x,y in zip(v,v[1:])):
                 raise ValueError("Events must be unique, sorted and inside the half-open interval")
         coverage=s.get("complete_events",[])
-        if not isinstance(coverage,list) or len(set(coverage))!=len(coverage) or any(x not in EVENTS or x not in r for x in coverage):
+        if not isinstance(coverage,list) or len(set(coverage))!=len(coverage) or any(x not in REVIEW_EVENTS or x not in r for x in coverage):
             raise ValueError("complete_events must name explicitly annotated event arrays")
         if coverage:r["complete_events"]=coverage
         result.append(r);last=b
@@ -187,7 +199,7 @@ def evaluate(path,split="blind_test"):
             a,b=s["start_s"],s["end_s"];kind=s["kind"]; learner=adv.get("learned_rhythm",{}); meter=adv.get("western_meter",{})
             windows=learner.get("windows",[]) if kind=="taal" else meter.get("windows",[]) if kind=="meter" else []
             wins=[w for w in windows if a<=(w["start_s"]+w["end_s"])/2<b]
-            if "bpm" in s:
+            if "bpm" in s and s.get("pulse_unit")==({"taal":"matra","meter":"beat"}.get(kind)):
                 vals=[]
                 for w in wins:
                     c=(w.get("candidates") or [{}])[0] if kind=="taal" else (w.get("pulse_hypotheses") or [{}])[0]
@@ -239,7 +251,7 @@ def evaluate(path,split="blind_test"):
                 mark("confirmed_meter_accuracy",0)
             for field in s.get("complete_events",[]):
                 # Confirmed event output absent in V18.1; count misses, not perfect precision.
-                hits,n,p=event_counts(s[field],[],EVENTS[field])
+                hits,n,p=event_counts(s[field],[],REVIEW_EVENTS[field])
                 mark(field+"_recall",hits,n);mark(field+"_precision",hits,p)
         rows.append(row)
     return dict(split=split,reviewed=len(rows),pending=pending,by_domain={d:{k:dict(correct=n,annotated=m,fraction=n/m if m else None) for k,(n,m) in v.items()} for d,v in counts.items()},recordings=rows,

@@ -88,3 +88,26 @@ Prioritize reproducible measurements and independent annotation over claims of s
 
 - Implemented [recording-wide phase tracking, adaptive period states, weak taal conditioning and opt-in hybrid profile](v195-phase-tracking.md).
 - Development ablations show fixed-phase Hindustani improvement and modest Carnatic phase improvement, but validation-selected choices do not establish robust generalization. Next: new independent annotations and stronger phase/tempo supervision; retain default acoustic pipeline.
+
+
+### V19.6 / V19.7
+
+- [x] [Independent rhythm validation protocol](v196-rhythm-benchmark.md): freeze predictions before gold, exposure audit, compare held-out baselines by source/domain and support contextual rhythm annotations.
+- [ ] Acquire independent gold and calibrated phase/theka/tali/khali/laya annotations before claims of generalization or further supervised modeling.
+- [x] [Generalized raga intelligence](v197-raga.md): support/contradiction and related-raga evidence, relationship hypotheses, open-set limitations, directional/ornament context.
+- [ ] Establish independent related-raga/mixed-influence and non-raga gold; train broader verified models, not just catalogue compatibility.
+
+### V20 / V21
+
+- [x] [Unified musical event engine](v20-events.md): project timed source evidence to typed events with provenance and uncertainty.
+- [x] [Musical Evidence Graph](v21-graph.md): auditable temporal/source relations with explicit missing evidence and bounded edges.
+- [x] Add optional `--musicology` analysis and standalone saved-report projection.
+- [ ] Obtain reviewable synchronized user-provided lyric/word timing and independently verified instrument, motif, form, expression, and harmonic-resolution labels.
+- [ ] Evaluate relation accuracy and build citation-grounded musical storytelling without inventing causal explanations.
+
+### V22–V24
+
+- [x] [V22 lyric timing foundation, V23 local knowledge retrieval and V24 claim grounding](v22-v24-storytelling.md): exact-recording user-provided lyric timing, proposals/review gating, attributed lexical retrieval and deterministic evidence-linked claims.
+- [ ] V22.1: singing-domain phonetic alignment and independently reviewed multilingual timing benchmarks.
+- [ ] V23.1: rights-aware scholarly ingestion, multilingual terms and verified citation evaluation.
+- [ ] V24.1: expert-validated claim synthesis, contradiction handling, and grounded musical narrative including user-provided poetry interpretation.

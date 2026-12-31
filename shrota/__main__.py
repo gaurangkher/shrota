@@ -34,6 +34,10 @@ def main():
     parser.add_argument("--phrase-pipeline", type=Path, help="Optional local Saraga V17.1–3 phrase pipeline")
     parser.add_argument("--rhythm-v191a", action="store_true", help="Joint pulse hierarchy, tempo and recurrence analysis")
     parser.add_argument("--profile", choices=["acoustic","research-full","research-rhythm-v195"], help="Reusable analysis profile; V19.5 requires a local research bundle")
+    parser.add_argument("--musicology",action="store_true",help="Add V19.7 raga evidence, V20 events and V21 graph; opt-in hypotheses only")
+    parser.add_argument("--storytelling",action="store_true",help="Add V22-V24 evidence-grounded interpretation layers")
+    parser.add_argument("--lyric-sidecar",type=Path,help="Exact-recording user-provided lyric timing sidecar")
+    parser.add_argument("--knowledge-cards",type=Path,help="Authorized local musicology reference summaries")
     parser.add_argument("--rhythm-v195-bundle",type=Path,help="Local research-only phase bundle")
     parser.add_argument("--allow-research-only",action="store_true",help="Authorize opt-in local V19.5 research inference")
     parser.add_argument("--models-dir", type=Path, default=Path("models"), help="Directory for research-full model files")
@@ -56,6 +60,7 @@ def main():
             print(message, file=sys.stderr, flush=True)
     try:
         from .analysis_profiles import configure, verify_models
+        if args.storytelling or args.lyric_sidecar or args.knowledge_cards:args.musicology=True
         profile = configure(args)
         if args.raga_catalog:
             from .raga_catalog import extend_catalog
@@ -127,6 +132,10 @@ def main():
             verify_models(args,profile)
             profile["actual_extraction"] = {k:report.get("analysis_quality",{}).get(k) for k in ("separation","pitch_tracker","crepe_model","isolated_stems")}
             report["analysis_profile"] = profile
+        if args.musicology:
+            from .musicology import apply as apply_musicology
+            progress("V19.7/V20/V21: assembling raga evidence, event timeline and evidence graph")
+            apply_musicology(report,storytelling=args.storytelling,lyrics=args.lyric_sidecar,knowledge=args.knowledge_cards)
         data = json.dumps(report, indent=2, allow_nan=False)
         progress("Writing JSON report")
         if args.output:

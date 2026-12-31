@@ -184,3 +184,35 @@ See the [hard-negative, learned cycle representation and joint inference protoco
 ### V19.4a–V19.5 — continuous phase hypotheses and opt-in hybrid analysis
 
 Use the [phase tracker and V19.5 profile protocol](docs/v195-phase-tracking.md). The profile requires a source-matched local, fingerprint-verified research bundle and explicit authorization; it adds parallel evidence without replacing the normal analyzer.
+
+
+### V19.6–V21 — computational musicology evidence foundation
+
+- [V19.6: independent rhythm benchmark](docs/v196-rhythm-benchmark.md)
+- [V19.7: generalized raga evidence](docs/v197-raga.md)
+- [V20: unified musical event timeline](docs/v20-events.md)
+- [V21: musical evidence graph](docs/v21-graph.md)
+
+Project all three interpretation layers onto an existing local analysis without
+re-extraction:
+
+```bash
+.venv/bin/python -m shrota.musicology artifacts/analysis_araj_v195.json \
+  -o artifacts/analysis_araj_v21-new.json
+```
+
+Use `--musicology` with the main audio-analysis CLI for opt-in generation
+during a fresh analysis. These layers are hypotheses with provenance; the
+normal analyzer remains unchanged. Lyrics, named instruments and causal
+musical/poetic interpretation still require validated additional inputs.
+
+### V22–V24 — evidence-grounded storytelling foundation
+
+[Lyric alignment, local knowledge retrieval and evidence-grounded reasoning](docs/v22-v24-storytelling.md) add optional, exact-recording lyric timing imports and reviewable vocal-time proposals, source-attributed reference retrieval, and structured claims with report-local evidence pointers. The default analysis remains unchanged.
+
+```bash
+.venv/bin/python -m shrota.musicology artifacts/analysis_araj_v195.json \
+  --storytelling -o artifacts/analysis_araj_v24.json
+```
+
+Add `--lyrics` for a private, exact-recording sidecar and `--knowledge` for authorized local reference cards. No automatic lyric transcription, verified history, poetic inference or causal interpretation is claimed.

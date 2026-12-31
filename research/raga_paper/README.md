@@ -33,12 +33,16 @@ python $S/compare.py cache/joint all.json base.json --pool all
 python $S/compare.py cache/joint ablation.json base.json --pool development
 python $S/fixed_sets.py cache/joint -o fixed.json           # needs the extra recordings
 
+python -m pip install librosa
+python $S/pitch_trackers.py examples/ncert-rag-ras-barse.csv cache/joint \
+  --audio NCERT --crepe datasets/ncert --work cache/trackers
+
 python $S/cache_theory.py $M cache/theory
 python $S/theory_experiment.py cache/theory -o theory.json  # add --per-raga 2 or --train-clips for the other conditions
 python $S/theory_summary.py cache/theory theory.json
 ```
 
-Each command takes from under a minute to about ten minutes on four CPU cores. The caches need about 3 GB.
+Each command takes from under a minute to about ten minutes on four CPU cores. The caches need about 3 GB. The NCERT audio is linked from the `source_url` column of the index.
 
 ## 3. Expected results
 
@@ -58,6 +62,7 @@ Rerun on 31 December 2026 from a clean clone, with Python 3.13, NumPy 2.6.0 and 
 | Trained on HMD only, other sources (extra) | 22/24 (91.7%) | `fixed_sets.py` |
 | Joint model, full recordings, five folds | 1164/1200 (97.0%) | `theory_experiment.py` |
 | Joint model, two training recordings per raga | 1104/1200 (92.0%) | `theory_experiment.py --per-raga 2` |
+| Trained on HMD only, 14 NCERT recordings, CREPE / pYIN / autocorrelation pitch | 12, 11, 12 of 14 | `pitch_trackers.py` |
 
 The 85 test recordings were also consulted during development, so 79/85 is not a blind result.
 

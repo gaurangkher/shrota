@@ -70,6 +70,13 @@ class CycleCountTests(unittest.TestCase):
         self.assertEqual((out["count"], out["conventional_taal"], out["confirmed"]), (10, "Jhaptal", False))
         json.dumps(out, allow_nan=False)
 
+    def test_timeline_follows_a_change_of_cycle(self):
+        flux = np.concatenate([drums(10, .31, 180)[0], drums(16, .31, 180)[0]])
+        windows = cycle_count.timeline(flux, self.model)
+        self.assertEqual(len(windows), 11)
+        self.assertEqual((cycle_count.pool(windows, 0, 150), cycle_count.pool(windows, 210, 360)), (10, 16))
+        self.assertIsNone(cycle_count.pool(windows, 400, 500))
+
     def test_silence_abstains_and_bad_input_is_rejected(self):
         self.assertIsNone(cycle_count.infer(np.zeros((6000, 6)), self.model))
         for bad in (np.zeros((100, 6)), np.full((6000, 6), np.nan), -np.ones((6000, 6))):

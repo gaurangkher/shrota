@@ -298,7 +298,27 @@ def infer(flux, model):
     count = classes[order[0]]
     return dict(count=count, matras_per_minute=round(float(_rate(score, period, counts, count)), 2),
                 conventional_taal=CONVENTIONAL.get(count), confirmed=False, limitation=LIMITATION,
-                candidates=[dict(count=classes[i], score=round(float(p[i]), 5)) for i in order[:3]])
+                candidates=[dict(count=classes[i], score=round(float(p[i]), 5)) for i in order])
+
+
+def timeline(flux, model, hop_s=30):
+    """Counts for overlapping 60 s windows across a whole recording."""
+    flux = np.asarray(flux)
+    starts = range(0, max(len(flux)-FRAMES, 0)+1, int(hop_s*100))
+    return [dict(start_s=a/100, end_s=(a+FRAMES)/100, **out) for a in starts
+            if (out := infer(flux[a:a+FRAMES], model)) is not None]
+
+
+def pool(windows, start_s, end_s):
+    """Count with the best mean log score over windows centred between two times."""
+    inside = [w for w in windows if start_s <= (w["start_s"]+w["end_s"])/2 <= end_s]
+    if not inside:
+        return None
+    totals = Counter()
+    for w in inside:
+        for c in w["candidates"]:
+            totals[c["count"]] += np.log(c["score"]+1e-6)
+    return max(totals, key=totals.get)
 
 
 def benchmark(root, path, splits):

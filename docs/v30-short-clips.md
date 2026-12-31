@@ -13,6 +13,26 @@ The V30 column scores each model's first choice against the pilot's accepted ans
 
 **Why 90% is out of reach on this pilot.** It needs 21/23. Three of its ragas (Chandrakauns, Maajh Khamaj and Kalyan) have no training recording outside the pilot, so 20/23 is the most these models can get. One minute is also short: on development recordings of the original 30 ragas, 60-second clips get about 69% where whole recordings get about 95%.
 
+## Paper 1 from whole recordings
+
+`research/paper1/whole_recordings.py` asks the same 23 questions of the full performances. These scores are a separate set and do not compare with the 60-second ones.
+
+| Paper 1 questions | 60-second excerpts | Whole recordings |
+| --- | ---: | ---: |
+| Raga | 4/10 | 6/10 |
+| Matras per cycle | 7/10 | 7/10 |
+| Named taal | 3/3 | 3/3 |
+| All | 14/23 (61%) | **16/23 (70%)** |
+
+The count is averaged over the windows of the annotated section that the question is about, so the annotated section limits choose which windows are used. The model itself does not see them. The same models are used, and none of the pilot recordings was in their training data. This is still a development result on familiar recordings by one artist.
+
+What is missed:
+
+- Chandrakauns, Maajh Khamaj and Kalyan, which have no training recording, and Ramdasi Malhar, which has one.
+- One 7-matra section read as 14, and two 14-matra sections read as 16. A comparison of half-cycle and full-cycle repetition did not separate these counts. Training has two recordings with 7 matras and one with 8.
+
+Reaching 21/23 needs new recordings of those ragas and more performances with 7, 8 and 14 matras and marked cycles.
+
 ## Raga model
 
 `raga_joint train` changed in three ways:

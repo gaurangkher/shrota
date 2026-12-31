@@ -9,6 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ablation import folds
+
 EPS = 1e-12
 
 
@@ -44,6 +46,13 @@ def main():
     masks = {"leave_one_out": ~np.eye(n, dtype=bool),
              "leave_one_artist_out": artist[:, None] != artist[None],
              "fixed_split": np.repeat((split != "test")[None], n, 0)}
+    # The same artist-grouped folds as ablation.py, on the development recordings and on all of them.
+    for pool, k, seeds in (("development", 5, range(4)), ("all", 10, range(2))):
+        inside = np.flatnonzero(split != "test") if pool == "development" else np.arange(n)
+        for seed in seeds:
+            f = np.full(n, -1)
+            f[inside] = folds([artist[i] for i in inside], k, seed)
+            masks[f"{pool}_seed{seed}"] = (f[:, None] != f[None]) & (f >= 0)[None]
     out = {}
     for feature, kinds in (("surfaces", ("frobenius", "kl", "bhattacharyya")), ("distributions", ("bhattacharyya",))):
         v = np.load(a.cache/f"{feature}.npy")[keep]
@@ -52,7 +61,8 @@ def main():
             # near[i, j, k]: distance from query i, read as if Sa were k*10 cents higher, to reference j
             near = np.stack([distances(rotations(q), ref, kind).T for q in v])
             for protocol, mask in masks.items():
-                use = np.flatnonzero(split == "test") if protocol == "fixed_split" else np.arange(n)
+                use = np.flatnonzero(split == "test") if protocol == "fixed_split" else (
+                    np.flatnonzero(split != "test") if protocol.startswith("development") else np.arange(n))
                 if not len(use):
                     continue
                 sup = np.where(mask, near[:, :, 0], np.inf)[use].argmin(1)

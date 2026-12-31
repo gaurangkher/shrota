@@ -1,5 +1,12 @@
 # Changelog
 
+## V19.6 / V19.7 / V20 / V21 — computational musicology evidence foundation
+
+- Added frozen exact-rendition independent rhythm benchmark, exposure audit, fixed acoustic and learned comparisons, source/bundle/domain slices, and context annotation fields. No independent gold currently available.
+- Added conservative raga relationship synthesis with source-linked support, contradiction, ambiguity, related-candidate and temporal evidence.
+- Added timestamped typed musical evidence events and a deterministic evidence graph linking temporal and source-backed hypotheses without claiming causality, verified lyrics, instrument identity, or confirmed raga/taal.
+- Added opt-in --musicology and standalone saved-report projection; existing analyzer remains unchanged by default.
+
 ## V19.4a–V19.5 — continuous rhythm phase research
 
 - Added sparse recording-wide Viterbi tracking with fixed and adaptive log-period states, a training-only duration prior, observed peak anchors, skipped-cycle abstention and background restarts.
@@ -77,3 +84,9 @@ See [development history](docs/development-history.md) for the detailed experime
 - HMD open-raga prototype gate calibrated using validation-only class masking; conservative runtime abstention.
 - Saraga pitch-event rhythm training and artist-disjoint comparisons; unconfirmed phase and cycle hypotheses only.
 - Western drum-transient pulse and meter grouping; saved report replay and opt-in advanced CLI.
+
+## Unreleased — V19.6–V24
+
+- Independent rhythm evaluation protocol, generalized raga evidence, unified event timeline, and bounded evidence graph.
+- Opt-in lyric timing sidecar imports, vocal-proxy timing proposals, and reviewed-only lyric graph relations.
+- Local attributed musicology reference retrieval and deterministic evidence-pointer-backed claims; explicit abstention and research limitations.

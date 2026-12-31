@@ -17,6 +17,9 @@ def configure(args):
             args.temporal=True
             for key,filename in MODELS.items():
                 if getattr(args,key) is None:setattr(args,key,args.models_dir/filename)
+    if getattr(args,"musicology",False):
+        args.rhythm_v191a=True
+        args.temporal=True
     bundle=getattr(args,"rhythm_v195_bundle",None)
     if args.profile=="research-rhythm-v195" and bundle is None:
         raise ValueError("research-rhythm-v195 requires --rhythm-v195-bundle")
@@ -39,7 +42,7 @@ def configure(args):
     return dict(name=args.profile or "custom",models=models,model_count=len(models),
                 rhythm_v195_bundle={"file":bundle.name,"sha256":sha256_file(bundle)} if bundle else None,
                 research_only=bool(bundle) or any(k in models for k in ("phrase_model","phrase_pipeline","rhythm_model")),
-                settings=dict(rhythm_v191a=args.rhythm_v191a,percussion_v19=args.percussion_v19,
+                settings=dict(musicology=getattr(args,"musicology",False),rhythm_v191a=args.rhythm_v191a,percussion_v19=args.percussion_v19,
                               advanced=args.advanced,temporal=args.temporal,framework=args.framework,
                               tracker=args.tracker,tonic_strategy=args.tonic_strategy,
                               separation="stems" if args.stems else args.separation,

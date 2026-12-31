@@ -49,6 +49,13 @@ shrota-sam-hard = "shrota.sam_hard:main"
 shrota-cycle-embedding = "shrota.cycle_embedding:main"
 shrota-joint-learned = "shrota.joint_learned:main"
 shrota-phase-tracker = "shrota.phase_tracker:main"
+shrota-rhythm-benchmark = "shrota.rhythm_benchmark:main"
+shrota-musicology = "shrota.musicology:main"
+shrota-raga-intelligence = "shrota.raga_intelligence:main"
+shrota-evidence-graph = "shrota.musical_evidence_graph:main"
+shrota-lyric-align = "shrota.lyric_alignment:main"
+shrota-knowledge = "shrota.music_knowledge:main"
+shrota-reasoning = "shrota.music_reasoning:main"
 
 [tool.setuptools]
 include-package-data = false

@@ -1,7 +1,6 @@
 """Render the anonymous review packets as an offline listening sheet."""
 import html
 import json
-from pathlib import Path
 
 
 def escape(value):

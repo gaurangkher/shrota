@@ -1,5 +1,4 @@
 """Reference-driven bol hypotheses and conservative canonical theka alignment."""
-import numpy as np
 from .acoustic import classify
 
 THEKAS={

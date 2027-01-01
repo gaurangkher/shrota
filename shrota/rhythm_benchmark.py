@@ -1,8 +1,7 @@
 """V19.6: preregistered cross-domain rhythm evaluation and error analysis."""
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 import json
-import math
 from pathlib import Path
 
 import numpy as np

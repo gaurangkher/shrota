@@ -164,7 +164,8 @@ def serve(store,port):
                 if route=='/api/queue':return self.js(dict(songs=store.queue(),token=token))
                 if route.startswith('/audio/'):
                     p,_,_=store.recording(route.removeprefix('/audio/')); size=p.stat().st_size
-                    a,b=0,size-1; match=re.fullmatch(r'bytes=(\d+)-(\d*)',self.headers.get('Range',''))
+                    a,b=0,size-1
+                    match=re.fullmatch(r'bytes=(\d+)-(\d*)',self.headers.get('Range',''))
                     if match:
                         a=int(match[1]);b=min(b,int(match[2])) if match[2] else b
                         if not 0<=a<=b:return self.send_error(416)

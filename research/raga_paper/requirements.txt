@@ -1,0 +1,4 @@
+# Versions used for the results in the paper, with Python 3.13.
+# pitch_trackers.py was run separately with librosa==1.1.0, which needs an older NumPy (2.5.5 was used).
+numpy==2.6.0
+scipy==1.18.1

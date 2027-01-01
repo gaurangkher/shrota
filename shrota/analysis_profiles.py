@@ -1,5 +1,4 @@
 """Explicit reusable CLI analysis profiles; fail closed on missing model files."""
-from pathlib import Path
 from .provenance import sha256_file
 
 MODELS = {

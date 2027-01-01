@@ -1,8 +1,6 @@
 """Prepare and run the local 60-second Saraga validation pilot with the supplied bench.py."""
 import argparse
-import csv
 import hashlib
-import json
 from pathlib import Path
 import secrets
 import shutil
@@ -10,7 +8,7 @@ import subprocess
 import sys
 
 import numpy as np
-from adapter import ALIASES, LLM, MODES, label_id
+from adapter import ALIASES, LLM, MODES
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "artifacts/shrota-paper1-experiments"

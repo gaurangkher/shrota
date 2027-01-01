@@ -4,7 +4,7 @@ import tempfile
 import unittest
 import numpy as np
 
-from shrota.tonic_model import features, DIM, rank
+from shrota.tonic_model import features, DIM
 from shrota.grammar_profiles import PROFILES, offsets, evidence
 from shrota.melody import melody, SCALES, NOTES
 from shrota.temporal import persistent_changes, attach_temporal
